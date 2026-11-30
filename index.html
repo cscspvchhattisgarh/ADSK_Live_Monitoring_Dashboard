@@ -44,7 +44,7 @@
           <span class="bg-amber-400 text-slate-900 text-xs font-extrabold px-2.5 py-0.5 rounded uppercase">CSC SPV Chhattisgarh</span>
           <span id="liveBadge" class="bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 text-xs px-2.5 py-0.5 rounded-full flex items-center gap-1.5">
             <span id="liveDot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
-            <span id="liveBadgeText">Connecting to Google Sheet...</span>
+            <span id="liveBadgeText">Auto-Sync Active (5 Min)</span>
           </span>
         </div>
         <h1 class="text-xl md:text-2xl font-bold mt-1">Atal Digital Suvidha Kendra — Monitoring Portal</h1>
@@ -85,14 +85,6 @@
     </div>
   </header>
 
-  <!-- Error Alert Banner (Hidden unless an error occurs) -->
-  <div id="errorAlertBox" class="hidden max-w-7xl mx-auto px-4 mt-4">
-    <div class="bg-rose-50 border border-rose-300 text-rose-800 px-4 py-3 rounded-xl text-xs font-semibold flex items-center justify-between">
-      <span id="errorAlertText">Error loading data</span>
-      <button onclick="syncDashboardData(true)" class="bg-rose-600 text-white px-3 py-1 rounded-lg font-bold">Retry Now</button>
-    </div>
-  </div>
-
   <!-- Global Filters -->
   <section class="max-w-7xl mx-auto px-4 mt-4">
     <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-6 gap-3">
@@ -110,18 +102,18 @@
       </div>
       <div>
         <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Period / Month</label>
-        <select id="filterMonth" onchange="applyFilters()" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm bg-white font-semibold text-indigo-800">
+        <select id="filterMonth" onchange="onGlobalMonthChange()" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm bg-white font-semibold text-indigo-800">
           <option value="CUMULATIVE">Cumulative (All Months)</option>
         </select>
       </div>
       <div>
         <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Phase (Col P)</label>
         <select id="filterPhase" onchange="applyFilters()" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm bg-white font-semibold text-slate-800">
-          <option value="ALL">All Phases</option>
+          <option value="ALL">All Phases (Phase 1 to 5)</option>
         </select>
       </div>
       <div>
-        <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">MoU Status</label>
+        <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">MoU Status (Col J)</label>
         <select id="filterMou" onchange="applyFilters()" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm bg-white">
           <option value="ALL">All MoU Status</option>
         </select>
@@ -179,7 +171,9 @@
         <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 mb-4">
           <div>
             <h3 class="text-base font-bold text-slate-900">ADSK REPORT - PHASE 1 TO 5 (Consolidated Summary Table)</h3>
-            <p class="text-xs text-slate-500">VLE/Month Transaction = Per Active VLE Per Month Average | Landscape PDF aur Auto-Arranged Excel</p>
+            <p class="text-xs text-slate-500">
+              VLE/Month Avg = Total Tx ÷ (Active VLE × Month Count) | Active Month Count: <span id="snapMonthCountBadge" class="font-bold text-indigo-700">1</span>
+            </p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <button onclick="printSnapshotLandscapePDF()" class="bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-bold px-3.5 py-2 rounded-lg shadow flex items-center gap-1.5 transition">
@@ -197,7 +191,7 @@
               <tr>
                 <th colspan="6" rowspan="2" class="text-sm font-extrabold tracking-wide bg-slate-100">ADSK REPORT - PHASE 1 TO 5</th>
                 <th colspan="2" rowspan="2" class="text-xs font-extrabold bg-slate-100">TYPE OF SERVICE</th>
-                <th colspan="6" id="snapPeriodBanner" class="text-xs font-extrabold bg-blue-50 text-blue-950">CUMMULATIVE REPORT 24 APR'25 ONWARDS</th>
+                <th colspan="6" id="snapReportTopHeader" class="text-xs font-extrabold bg-blue-50 text-blue-950">CUMMULATIVE REPORT 24 APR'25 ONWARDS</th>
               </tr>
               <tr>
                 <th colspan="2" class="bg-emerald-50 text-emerald-950">VLE ACTIVE/INACTIVE</th>
@@ -217,8 +211,8 @@
                 <th>INACTIVE VLE</th>
                 <th>TRANSACTION</th>
                 <th>AMOUNT</th>
-                <th>AVG TX / ACTIVE VLE</th>
-                <th>AVG AMT / ACTIVE VLE</th>
+                <th>TRANSACTION</th>
+                <th>AMOUNT</th>
               </tr>
             </thead>
             <tbody id="snapshotTableBody"></tbody>
@@ -231,9 +225,11 @@
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3">
           <div>
             <h3 class="text-base font-bold text-slate-800">Month-on-Month Transaction & Active VLE Trend</h3>
-            <p class="text-xs text-slate-500">Automatically updates when new monthly columns are added in Google Sheet</p>
+            <p class="text-xs text-slate-500">Automatically updates when new 3-column monthly blocks are added before Cumulative columns</p>
           </div>
-          <span id="trendMonthsBadge" class="text-xs font-semibold text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-lg">0 Months Loaded</span>
+          <span id="trendMonthsBadge" class="text-xs font-semibold bg-indigo-50 text-indigo-800 px-3 py-1 rounded-full border border-indigo-200">
+            0 Months Loaded
+          </span>
         </div>
         <div class="h-72 relative">
           <canvas id="trendChart"></canvas>
@@ -248,7 +244,7 @@
               <span class="bg-emerald-100 text-emerald-800 text-[11px] font-bold px-2 py-0.5 rounded uppercase">Top Performers</span>
               <h3 class="text-base font-bold text-slate-900">Top Transacting VLE List — District-Wise & Block-Wise</h3>
             </div>
-            <p class="text-xs text-slate-500 mt-0.5">District-wise ya Block-wise (Cumulative, All Months, ya kisi ek specific Month ke anusaar) Top VLE list nikalein</p>
+            <p class="text-xs text-slate-500 mt-0.5">Cumulative ya kisi bhi specific Month ke anusaar District-wise / Block-wise Top VLE list nikalein</p>
           </div>
           <button onclick="downloadTopVlesExcel()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-4 py-2 rounded-lg shadow transition self-start lg:self-auto">
             Download Top VLE List (Excel)
@@ -265,10 +261,9 @@
             </select>
           </div>
           <div>
-            <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">2. Period / Month Basis</label>
+            <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">2. Period Basis (Month-Wise)</label>
             <select id="topVlePeriod" onchange="renderTopVleSection()" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-semibold bg-white text-blue-900">
               <option value="CUMULATIVE">Cumulative Basis (All Months Total)</option>
-              <option value="ALL_MONTHS">Monthly Basis (All Months — Month-by-Month)</option>
             </select>
           </div>
           <div>
@@ -307,7 +302,7 @@
                 <th class="p-2.5">Gram Panchayat (Code)</th>
                 <th class="p-2.5">VLE Name</th>
                 <th class="p-2.5">CSC ID</th>
-                <th class="p-2.5">Service Type</th>
+                <th class="p-2.5">Phase</th>
                 <th class="p-2.5 text-right">Transactions</th>
                 <th class="p-2.5 text-right">Amount (₹)</th>
               </tr>
@@ -553,7 +548,7 @@
 
   <script>
     const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzQViqSWtkH7N5TAw4B4ZKJzVrOlpmyAj99X_nLU06lwqD6eJtN6Uv5ZqL22o__7VN1/exec";
-    const IDB_NAME = 'ADSK_FAST_DB_V3';
+    const IDB_NAME = 'ADSK_FAST_DB_V2';
     const IDB_STORE = 'cacheStore';
     const AUTO_SYNC_MS = 5 * 60 * 1000;
 
@@ -595,18 +590,6 @@
       } catch (e) { cb(null); }
     }
 
-    function showErrorBanner(msg) {
-      const box = document.getElementById('errorAlertBox');
-      document.getElementById('errorAlertText').textContent = msg;
-      box.classList.remove('hidden');
-      document.getElementById('liveBadgeText').textContent = 'Sync Failed';
-      document.getElementById('liveDot').className = 'w-2 h-2 rounded-full bg-rose-400';
-    }
-
-    function hideErrorBanner() {
-      document.getElementById('errorAlertBox').classList.add('hidden');
-    }
-
     function syncDashboardData(forceFresh = false) {
       if (isSyncing) return;
       isSyncing = true;
@@ -623,7 +606,6 @@
       script.onerror = () => {
         isSyncing = false;
         if (syncIcon) syncIcon.classList.remove('animate-spin');
-        showErrorBanner("Google Apps Script se data load nahi ho paya. Kripya check karein ki Apps Script 'New version' me Deploy hai aur Access 'Anyone' hai.");
       };
 
       document.body.appendChild(script);
@@ -631,7 +613,39 @@
 
     function isValidMonthLabel(m) {
       const upper = String(m || '').trim().toUpperCase();
-      return upper && !upper.includes('TOTAL') && !upper.includes('CUMM') && !upper.includes('CUMULATIVE') && !upper.includes('AMOUNT');
+      return upper && !upper.includes('TOTAL') && !upper.includes('CUMULATIVE') && !upper.includes('CUMM');
+    }
+
+    // Calculate month sequence count: May'25 = 1, Jun'25 = 2, Jul'25 = 3, etc.
+    function getMonthSequenceCount(monthLabel) {
+      const mList = availableMonths;
+      if (!mList.length) return 1;
+
+      if (monthLabel === 'CUMULATIVE') {
+        const lastMonth = mList[mList.length - 1];
+        return computeSequenceFromMay25(lastMonth, mList.length);
+      }
+
+      const idx = mList.indexOf(monthLabel);
+      return computeSequenceFromMay25(monthLabel, idx >= 0 ? idx + 1 : 1);
+    }
+
+    function computeSequenceFromMay25(label, fallbackCount) {
+      const monthNames = {
+        JAN: 0, FEB: 1, MAR: 2, APR: 3, MAY: 4, JUN: 5,
+        JUL: 6, AUG: 7, SEP: 8, OCT: 9, NOV: 10, DEC: 11
+      };
+      const clean = String(label || '').trim().toUpperCase();
+      const match = clean.match(/^([A-Z]{3})[A-Z]*[\s'\-\/]*(\d{2,4})$/);
+      if (match && monthNames[match[1]] !== undefined) {
+        const mIdx = monthNames[match[1]];
+        let yr = parseInt(match[2], 10);
+        if (yr < 100) yr += 2000;
+        // May 2025 -> (2025 * 12 + 4) = Base 1
+        const diff = (yr * 12 + mIdx) - (2025 * 12 + 4) + 1;
+        if (diff >= 1) return diff;
+      }
+      return Math.max(1, fallbackCount);
     }
 
     function applyJsonPayload(json, fromLocalCache = false) {
@@ -641,10 +655,12 @@
 
       rawMonths.forEach((m, idx) => {
         if (isValidMonthLabel(m)) {
-          availableMonths.push(String(m).trim());
+          availableMonths.push(m);
           validMonthIndices.push(idx);
         }
       });
+
+      document.getElementById('trendMonthsBadge').textContent = `${availableMonths.length} Months Loaded`;
 
       trackingMap = json.tracking || {};
       const dict = Array.isArray(json.dict) ? json.dict : null;
@@ -677,6 +693,13 @@
 
         const cumTx = Number(r[13]) || 0;
         const cumAmt = Number(r[14]) || 0;
+        const isCumAct = r[16] !== undefined ? (r[16] === 1) : (cumTx > 0 || anyActive);
+
+        // Normalize Phase string from Column P (e.g., "1" -> "PHASE 1", "Phase 2" -> "PHASE 2")
+        let phaseVal = fromDict(r[11]).toUpperCase();
+        if (/^[1-5]$/.test(phaseVal)) {
+          phaseVal = `PHASE ${phaseVal}`;
+        }
 
         rawData[idx] = {
           district: fromDict(r[0]),
@@ -690,11 +713,11 @@
           mouStatus: fromDict(r[8]).toUpperCase(),
           serviceType: fromDict(r[9]).toUpperCase(),
           gender: fromDict(r[10]).toUpperCase(),
-          phase: fromDict(r[11]).toUpperCase(),
+          phase: phaseVal,
           monthly: monthlyArr,
           cumTx,
           cumAmt,
-          isCumActive: cumTx > 0 || anyActive,
+          isCumActive: isCumAct,
           inactive3M: r[15] === 1,
           noticeDownloaded: tr.downloaded,
           downloadTime: tr.downloadTime || '',
@@ -722,11 +745,7 @@
     window.handleGasResponse = function(json) {
       const syncIcon = document.getElementById('syncIcon');
       try {
-        if (!json || json.status !== 'success') {
-          showErrorBanner("Apps Script Error: " + (json?.message || "Unknown response"));
-          return;
-        }
-        hideErrorBanner();
+        if (!json || json.status !== 'success') throw new Error(json?.message || "Sync Error");
         applyJsonPayload(json, false);
 
         const nowTime = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
@@ -734,7 +753,7 @@
         document.getElementById('liveBadgeText').textContent = `Live: ${rawData.length.toLocaleString('en-IN')} GPs`;
         document.getElementById('liveDot').className = "w-2 h-2 rounded-full bg-emerald-400";
       } catch (err) {
-        showErrorBanner("Data Parse Error: " + err.message);
+        console.error(err);
       } finally {
         if (syncIcon) syncIcon.classList.remove('animate-spin');
         isSyncing = false;
@@ -765,29 +784,32 @@
 
     function populateDropdowns() {
       const districts = [...new Set(rawData.map(r => r.district).filter(Boolean))].sort((a, b) => a.localeCompare(b));
-      const phases = [...new Set(rawData.map(r => r.phase).filter(p => p && p !== 'MALE' && p !== 'FEMALE'))].sort();
+
+      // Extract Phases from Column P (exclude any accidental Male/Female entries)
+      const phases = [...new Set(rawData.map(r => r.phase).filter(p => p && p !== 'MALE' && p !== 'FEMALE'))].sort((a, b) => a.localeCompare(b));
       const mous = [...new Set(rawData.map(r => r.mouStatus).filter(Boolean))].sort();
 
       fillSelect('filterDistrict', districts, 'All Districts (State)');
-      fillSelect('filterPhase', phases, 'All Phases (1 to 5)');
+      fillSelect('filterPhase', phases, 'All Phases (Phase 1 to 5)');
       fillSelect('filterMou', mous, 'All MoU Status');
 
+      // Global Period / Month Dropdown (Cumulative + All Individual Months)
       const monthSel = document.getElementById('filterMonth');
-      let monthOptions = `<option value="CUMULATIVE">Cumulative (All Months)</option>`;
+      monthSel.innerHTML = `<option value="CUMULATIVE">Cumulative (All Months)</option>`;
       [...availableMonths].reverse().forEach(m => {
-        monthOptions += `<option value="${m}">Month: ${m}</option>`;
+        const seq = getMonthSequenceCount(m);
+        monthSel.innerHTML += `<option value="${m}">${m} (Month #${seq})</option>`;
       });
-      monthSel.innerHTML = monthOptions;
 
+      // Top Transacting VLE Period Dropdown (Cumulative + All Months + Specific Months)
       const topPeriodSel = document.getElementById('topVlePeriod');
-      let topPeriodOptions = `
+      topPeriodSel.innerHTML = `
         <option value="CUMULATIVE">Cumulative Basis (All Months Total)</option>
-        <option value="ALL_MONTHS">Monthly Basis (All Months — Month-by-Month)</option>
+        <option value="ALL_MONTHS">All Months (Month-by-Month Combined)</option>
       `;
       [...availableMonths].reverse().forEach(m => {
-        topPeriodOptions += `<option value="${m}">Month: ${m}</option>`;
+        topPeriodSel.innerHTML += `<option value="${m}">Month: ${m}</option>`;
       });
-      topPeriodSel.innerHTML = topPeriodOptions;
     }
 
     function refreshDropdownOptionsPreservingSelection() {
@@ -800,26 +822,18 @@
 
       populateDropdowns();
 
-      if ([...document.getElementById('filterDistrict').options].some(o => o.value === prevDist)) {
-        document.getElementById('filterDistrict').value = prevDist;
-      }
+      document.getElementById('filterDistrict').value = prevDist;
       const blocks = [...new Set(
         rawData.filter(r => prevDist === 'ALL' || r.district === prevDist).map(r => r.block).filter(Boolean)
       )].sort((a, b) => a.localeCompare(b));
       fillSelect('filterBlock', blocks, 'All Blocks');
 
-      if ([...document.getElementById('filterBlock').options].some(o => o.value === prevBlock)) {
-        document.getElementById('filterBlock').value = prevBlock;
-      }
+      document.getElementById('filterBlock').value = prevBlock;
       if ([...document.getElementById('filterMonth').options].some(o => o.value === prevMonth)) {
         document.getElementById('filterMonth').value = prevMonth;
       }
-      if ([...document.getElementById('filterPhase').options].some(o => o.value === prevPhase)) {
-        document.getElementById('filterPhase').value = prevPhase;
-      }
-      if ([...document.getElementById('filterMou').options].some(o => o.value === prevMou)) {
-        document.getElementById('filterMou').value = prevMou;
-      }
+      document.getElementById('filterPhase').value = prevPhase;
+      document.getElementById('filterMou').value = prevMou;
       if ([...document.getElementById('topVlePeriod').options].some(o => o.value === prevTopPeriod)) {
         document.getElementById('topVlePeriod').value = prevTopPeriod;
       }
@@ -842,10 +856,21 @@
       applyFilters();
     }
 
+    function onGlobalMonthChange() {
+      const selectedMonth = document.getElementById('filterMonth').value;
+      const topPeriodSel = document.getElementById('topVlePeriod');
+      // Sync Top VLE Period dropdown when user selects a specific month in top filter
+      if ([...topPeriodSel.options].some(o => o.value === selectedMonth)) {
+        topPeriodSel.value = selectedMonth;
+      }
+      applyFilters();
+    }
+
     function resetFilters() {
       document.getElementById('filterDistrict').value = 'ALL';
       onDistrictChange();
       document.getElementById('filterMonth').value = 'CUMULATIVE';
+      document.getElementById('topVlePeriod').value = 'CUMULATIVE';
       document.getElementById('filterPhase').value = 'ALL';
       document.getElementById('filterMou').value = 'ALL';
       applyFilters();
@@ -865,13 +890,6 @@
       const phase = document.getElementById('filterPhase').value;
       const mou = document.getElementById('filterMou').value;
       const selectedMonth = document.getElementById('filterMonth').value;
-
-      const topPeriodSel = document.getElementById('topVlePeriod');
-      if (selectedMonth !== 'CUMULATIVE' && [...topPeriodSel.options].some(o => o.value === selectedMonth)) {
-        topPeriodSel.value = selectedMonth;
-      } else if (selectedMonth === 'CUMULATIVE' && topPeriodSel.value !== 'ALL_MONTHS') {
-        topPeriodSel.value = 'CUMULATIVE';
-      }
 
       filteredData = rawData.filter(r => {
         if (dist !== 'ALL' && r.district !== dist) return false;
@@ -930,7 +948,7 @@
       document.getElementById('kpiInactive3M').textContent = inactive3M.toLocaleString('en-IN');
       document.getElementById('inactiveTabCount').textContent = inactive3M.toLocaleString('en-IN');
       document.getElementById('kpiTx').textContent = totalTx.toLocaleString('en-IN');
-      document.getElementById('kpiPeriodLabel1').textContent = selectedMonth === 'CUMULATIVE' ? 'Cumulative' : selectedMonth;
+      document.getElementById('kpiPeriodLabel1').textContent = selectedMonth;
       document.getElementById('kpiAmt').textContent = '₹' + Math.round(totalAmt).toLocaleString('en-IN');
       document.getElementById('kpiAmtCr').textContent = `₹${(totalAmt / 10000000).toFixed(2)} Cr`;
 
@@ -943,7 +961,9 @@
       const selectedDist = document.getElementById('filterDistrict').value;
       const selectedMonth = document.getElementById('filterMonth').value;
       const isBlockMode = selectedDist !== 'ALL';
-      const monthCount = selectedMonth === 'CUMULATIVE' ? (availableMonths.length || 1) : 1;
+
+      // Month count calculation: May'25 = 1, Jun'25 = 2, ... up to current/selected month
+      const monthCount = getMonthSequenceCount(selectedMonth);
 
       const map = {};
       for (let i = 0; i < filteredData.length; i++) {
@@ -954,34 +974,27 @@
           map[key] = { name: key, gpSet: new Set(), vleCount: 0, mouCompleted: 0, mouPending: 0, kioskBc: 0, digipay: 0, activeVle: 0, inactiveVle: 0, tx: 0, amt: 0 };
         }
         const g = map[key];
-        const m = getMetricsForRow(r, selectedMonth);
+        const metrics = getMetricsForRow(r, selectedMonth);
 
         g.gpSet.add(r.gpCode || r.gp);
         g.vleCount++;
         if (isMouDone(r)) g.mouCompleted++; else g.mouPending++;
         if (r.serviceType.includes('KIOSK') || r.serviceType.includes('BC')) g.kioskBc++; else g.digipay++;
-        if (m.isActive) g.activeVle++; else g.inactiveVle++;
-        g.tx += m.tx;
-        g.amt += m.amt;
+        if (metrics.isActive) g.activeVle++; else g.inactiveVle++;
+        g.tx += metrics.tx;
+        g.amt += metrics.amt;
       }
 
+      // Per Active VLE Per Month Calculation: Total Tx / (Active VLE * Month Count)
       const list = Object.values(map).sort((a, b) => a.name.localeCompare(b.name)).map(g => {
         const gpCount = g.gpSet.size || g.vleCount;
-        const activeDenom = (g.activeVle * monthCount) || 1;
+        const activeDenom = g.activeVle * monthCount;
         return {
-          name: g.name,
-          gpCount,
-          vleCount: g.vleCount,
-          mouCompleted: g.mouCompleted,
-          mouPending: g.mouPending,
-          kioskBc: g.kioskBc,
-          digipay: g.digipay,
-          activeVle: g.activeVle,
-          inactiveVle: g.inactiveVle,
-          tx: Math.round(g.tx),
-          amt: Math.round(g.amt),
-          vleMonthTx: g.activeVle > 0 ? Math.round(g.tx / activeDenom) : 0,
-          vleMonthAmt: g.activeVle > 0 ? Math.round(g.amt / activeDenom) : 0
+          name: g.name, gpCount, vleCount: g.vleCount, mouCompleted: g.mouCompleted, mouPending: g.mouPending,
+          kioskBc: g.kioskBc, digipay: g.digipay, activeVle: g.activeVle, inactiveVle: g.inactiveVle,
+          tx: Math.round(g.tx), amt: Math.round(g.amt),
+          vleMonthTx: activeDenom > 0 ? Math.round(g.tx / activeDenom) : 0,
+          vleMonthAmt: activeDenom > 0 ? Math.round(g.amt / activeDenom) : 0
         };
       });
 
@@ -992,54 +1005,55 @@
         return acc;
       }, { gpCount: 0, vleCount: 0, mouCompleted: 0, mouPending: 0, kioskBc: 0, digipay: 0, activeVle: 0, inactiveVle: 0, tx: 0, amt: 0 });
 
-      const totActiveDenom = (totals.activeVle * monthCount) || 1;
-      totals.vleMonthTx = totals.activeVle > 0 ? Math.round(totals.tx / totActiveDenom) : 0;
-      totals.vleMonthAmt = totals.activeVle > 0 ? Math.round(totals.amt / totActiveDenom) : 0;
+      const totActiveDenom = totals.activeVle * monthCount;
+      totals.vleMonthTx = totActiveDenom > 0 ? Math.round(totals.tx / totActiveDenom) : 0;
+      totals.vleMonthAmt = totActiveDenom > 0 ? Math.round(totals.amt / totActiveDenom) : 0;
 
-      return { isBlockMode, selectedMonth, list, totals };
+      return { isBlockMode, selectedMonth, monthCount, list, totals };
     }
 
     function renderSnapshotReport() {
-      const { isBlockMode, selectedMonth, list, totals } = buildSnapshotRows();
+      const { isBlockMode, selectedMonth, monthCount, list, totals } = buildSnapshotRows();
       document.getElementById('snapAreaColHeader').textContent = isBlockMode ? 'BLOCK NAME' : 'DISTRICT NAME';
-      document.getElementById('snapPeriodBanner').textContent = selectedMonth === 'CUMULATIVE'
-        ? "CUMMULATIVE REPORT 24 APR'25 ONWARDS"
-        : `MONTHLY REPORT — ${selectedMonth.toUpperCase()}`;
+      document.getElementById('snapMonthCountBadge').textContent = `${monthCount} (${selectedMonth})`;
+      document.getElementById('snapReportTopHeader').textContent = selectedMonth === 'CUMULATIVE'
+        ? `CUMMULATIVE REPORT (MONTHS: ${monthCount})`
+        : `MONTHLY REPORT: ${selectedMonth.toUpperCase()} (MONTH #${monthCount})`;
 
       const makeTotalRow = () => `
         <tr class="bg-slate-200 font-extrabold text-slate-950">
           <td class="text-center">TOTAL</td>
           <td class="text-center">${list.length}</td>
-          <td class="text-center">${totals.gpCount.toLocaleString('en-IN')}</td>
-          <td class="text-center">${totals.vleCount.toLocaleString('en-IN')}</td>
-          <td class="text-center">${totals.mouCompleted.toLocaleString('en-IN')}</td>
-          <td class="text-center">${totals.mouPending.toLocaleString('en-IN')}</td>
-          <td class="text-center">${totals.kioskBc.toLocaleString('en-IN')}</td>
-          <td class="text-center">${totals.digipay.toLocaleString('en-IN')}</td>
-          <td class="text-center">${totals.activeVle.toLocaleString('en-IN')}</td>
-          <td class="text-center">${totals.inactiveVle.toLocaleString('en-IN')}</td>
+          <td class="text-center">${totals.gpCount}</td>
+          <td class="text-center">${totals.vleCount}</td>
+          <td class="text-center">${totals.mouCompleted}</td>
+          <td class="text-center">${totals.mouPending}</td>
+          <td class="text-center">${totals.kioskBc}</td>
+          <td class="text-center">${totals.digipay}</td>
+          <td class="text-center">${totals.activeVle}</td>
+          <td class="text-center">${totals.inactiveVle}</td>
           <td class="text-center">${totals.tx.toLocaleString('en-IN')}</td>
-          <td class="text-center">₹${totals.amt.toLocaleString('en-IN')}</td>
-          <td class="text-center bg-amber-100">${totals.vleMonthTx.toLocaleString('en-IN')}</td>
-          <td class="text-center bg-amber-100">₹${totals.vleMonthAmt.toLocaleString('en-IN')}</td>
+          <td class="text-center">${totals.amt.toLocaleString('en-IN')}</td>
+          <td class="text-center">${totals.vleMonthTx.toLocaleString('en-IN')}</td>
+          <td class="text-center">${totals.vleMonthAmt.toLocaleString('en-IN')}</td>
         </tr>`;
 
       const bodyRows = list.map((r, i) => `
         <tr class="hover:bg-blue-50/40">
           <td class="text-center font-semibold">${i + 1}</td>
           <td class="font-bold text-slate-900">${r.name}</td>
-          <td class="text-center">${r.gpCount.toLocaleString('en-IN')}</td>
-          <td class="text-center">${r.vleCount.toLocaleString('en-IN')}</td>
-          <td class="text-center">${r.mouCompleted.toLocaleString('en-IN')}</td>
-          <td class="text-center">${r.mouPending.toLocaleString('en-IN')}</td>
-          <td class="text-center">${r.kioskBc.toLocaleString('en-IN')}</td>
-          <td class="text-center">${r.digipay.toLocaleString('en-IN')}</td>
-          <td class="text-center text-emerald-800 font-semibold">${r.activeVle.toLocaleString('en-IN')}</td>
-          <td class="text-center text-rose-700 font-semibold">${r.inactiveVle.toLocaleString('en-IN')}</td>
+          <td class="text-center">${r.gpCount}</td>
+          <td class="text-center">${r.vleCount}</td>
+          <td class="text-center">${r.mouCompleted}</td>
+          <td class="text-center">${r.mouPending}</td>
+          <td class="text-center">${r.kioskBc}</td>
+          <td class="text-center">${r.digipay}</td>
+          <td class="text-center text-emerald-800 font-semibold">${r.activeVle}</td>
+          <td class="text-center text-rose-700 font-semibold">${r.inactiveVle}</td>
           <td class="text-center font-semibold">${r.tx.toLocaleString('en-IN')}</td>
-          <td class="text-center font-semibold">₹${r.amt.toLocaleString('en-IN')}</td>
-          <td class="text-center font-bold text-amber-900 bg-amber-50/50">${r.vleMonthTx.toLocaleString('en-IN')}</td>
-          <td class="text-center font-bold text-amber-900 bg-amber-50/50">₹${r.vleMonthAmt.toLocaleString('en-IN')}</td>
+          <td class="text-center font-semibold">${r.amt.toLocaleString('en-IN')}</td>
+          <td class="text-center font-bold text-indigo-800">${r.vleMonthTx.toLocaleString('en-IN')}</td>
+          <td class="text-center font-bold text-amber-800">${r.vleMonthAmt.toLocaleString('en-IN')}</td>
         </tr>`).join('');
 
       document.getElementById('snapshotTableBody').innerHTML = makeTotalRow() + bodyRows + (list.length > 0 ? makeTotalRow() : '');
@@ -1061,14 +1075,16 @@
     }
 
     function exportSnapshotFormattedExcel() {
-      const { isBlockMode, selectedMonth, list, totals } = buildSnapshotRows();
+      const { isBlockMode, selectedMonth, monthCount, list, totals } = buildSnapshotRows();
       const areaLabel = isBlockMode ? 'BLOCK NAME' : 'DISTRICT NAME';
-      const bannerText = selectedMonth === 'CUMULATIVE' ? "CUMMULATIVE REPORT 24 APR'25 ONWARDS" : `MONTHLY REPORT - ${selectedMonth}`;
+      const topBanner = selectedMonth === 'CUMULATIVE'
+        ? `CUMMULATIVE REPORT (MONTHS: ${monthCount})`
+        : `MONTHLY REPORT: ${selectedMonth.toUpperCase()} (MONTH #${monthCount})`;
 
       const aoa = [
-        ['ADSK REPORT - PHASE 1 TO 5', '', '', '', '', '', 'TYPE OF SERVICE', '', bannerText, '', '', '', '', ''],
+        ['ADSK REPORT - PHASE 1 TO 5', '', '', '', '', '', 'TYPE OF SERVICE', '', topBanner, '', '', '', '', ''],
         ['', '', '', '', '', '', '', '', 'VLE ACTIVE/INACTIVE', '', 'TOTAL TRANSACTION', '', 'PER ACTIVE VLE / MONTH', ''],
-        ['SR.NO', areaLabel, 'NO. OF GP', 'NO. OF VLE', 'NO. OF MOU COMPLETED', 'NO. OF MOU PENDING', 'KIOSK BC', 'DIGIPAY', 'ACTIVE VLE', 'INACTIVE VLE', 'TRANSACTION', 'AMOUNT', 'AVG TX / ACTIVE VLE', 'AVG AMT / ACTIVE VLE'],
+        ['SR.NO', areaLabel, 'NO. OF GP', 'NO. OF VLE', 'NO. OF MOU COMPLETED', 'NO. OF MOU PENDING', 'KIOSK BC', 'DIGIPAY', 'ACTIVE VLE', 'INACTIVE VLE', 'TRANSACTION', 'AMOUNT', 'TRANSACTION', 'AMOUNT'],
         ['TOTAL', list.length, totals.gpCount, totals.vleCount, totals.mouCompleted, totals.mouPending, totals.kioskBc, totals.digipay, totals.activeVle, totals.inactiveVle, totals.tx, totals.amt, totals.vleMonthTx, totals.vleMonthAmt]
       ];
 
@@ -1089,13 +1105,13 @@
       ];
       ws['!cols'] = [
         { wch: 7 }, { wch: 34 }, { wch: 10 }, { wch: 10 }, { wch: 18 }, { wch: 16 },
-        { wch: 10 }, { wch: 10 }, { wch: 11 }, { wch: 12 }, { wch: 14 }, { wch: 16 }, { wch: 18 }, { wch: 18 }
+        { wch: 10 }, { wch: 10 }, { wch: 11 }, { wch: 12 }, { wch: 14 }, { wch: 16 }, { wch: 14 }, { wch: 14 }
       ];
       ws['!pageSetup'] = { orientation: 'landscape', paperSize: 9, fitToWidth: 1, fitToHeight: 1 };
 
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, 'ADSK_Report');
-      XLSX.writeFile(wb, `ADSK_Phase_1_to_5_Report_${new Date().toISOString().slice(0, 10)}.xlsx`);
+      XLSX.writeFile(wb, `ADSK_Phase_1_to_5_Report_${selectedMonth}_${new Date().toISOString().slice(0, 10)}.xlsx`);
     }
 
     function computeTopVleList() {
@@ -1168,10 +1184,10 @@
           <td class="p-2.5 font-semibold text-slate-800">${r.gp} <span class="text-slate-400">(${r.gpCode})</span></td>
           <td class="p-2.5 font-semibold">${r.vleName}</td>
           <td class="p-2.5 font-mono text-slate-600">${r.cscId}</td>
-          <td class="p-2.5 text-[11px]">${r.serviceType}</td>
+          <td class="p-2.5 text-[11px] font-semibold text-indigo-700">${r.phase}</td>
           <td class="p-2.5 text-right font-extrabold text-blue-700">${r.pTx.toLocaleString('en-IN')}</td>
           <td class="p-2.5 text-right font-bold text-emerald-700">₹${Math.round(r.pAmt).toLocaleString('en-IN')}</td>
-        </tr>`).join('') || '<tr><td colspan="10" class="p-4 text-center text-slate-400">No transaction records found for selected period/filter.</td></tr>';
+        </tr>`).join('') || '<tr><td colspan="10" class="p-4 text-center text-slate-400">No transaction records found for selected filter.</td></tr>';
     }
 
     function downloadTopVlesExcel() {
@@ -1183,12 +1199,11 @@
       const excelRows = list.map(r => ({
         'Rank': r.rank, 'Period / Month': r.periodLabel, 'District': r.district, 'Block': r.block,
         'Gram Panchayat': r.gp, 'GP Code': r.gpCode, 'VLE Name': r.vleName, 'CSC ID': r.cscId,
-        'Phase': r.phase, 'Service Type': r.serviceType, 'MoU Status': r.mouStatus,
-        'Transactions': r.pTx, 'Amount (Rs)': Math.round(r.pAmt)
+        'Phase': r.phase, 'MoU Status': r.mouStatus, 'Transactions': r.pTx, 'Amount (Rs)': Math.round(r.pAmt)
       }));
 
       const ws = XLSX.utils.json_to_sheet(excelRows);
-      ws['!cols'] = [{ wch: 7 }, { wch: 15 }, { wch: 24 }, { wch: 20 }, { wch: 24 }, { wch: 12 }, { wch: 24 }, { wch: 16 }, { wch: 12 }, { wch: 14 }, { wch: 16 }, { wch: 14 }, { wch: 16 }];
+      ws['!cols'] = [{ wch: 7 }, { wch: 15 }, { wch: 24 }, { wch: 20 }, { wch: 24 }, { wch: 12 }, { wch: 24 }, { wch: 16 }, { wch: 14 }, { wch: 16 }, { wch: 14 }, { wch: 16 }];
       ws['!pageSetup'] = { orientation: 'landscape', paperSize: 9, fitToWidth: 1, fitToHeight: 0 };
 
       const wb = XLSX.utils.book_new();
@@ -1197,21 +1212,19 @@
     }
 
     function renderTrendChart() {
-      const labels = availableMonths.length ? availableMonths : ['No Month Data'];
-      const txSeries = availableMonths.map((_, idx) => {
-        let sum = 0;
-        for (let i = 0; i < filteredData.length; i++) sum += (filteredData[i].monthly[idx]?.tx || 0);
-        return sum;
-      });
-      const activeSeries = availableMonths.map((_, idx) => {
-        let cnt = 0;
-        for (let i = 0; i < filteredData.length; i++) {
-          if (filteredData[i].monthly[idx]?.status === 'ACTIVE') cnt++;
-        }
-        return cnt;
-      });
+      const labels = availableMonths;
+      const txSeries = new Array(labels.length).fill(0);
+      const activeSeries = new Array(labels.length).fill(0);
 
-      document.getElementById('trendMonthsBadge').textContent = `${availableMonths.length} Months Loaded`;
+      for (let i = 0; i < filteredData.length; i++) {
+        const mArr = filteredData[i].monthly;
+        for (let idx = 0; idx < labels.length; idx++) {
+          if (mArr[idx]) {
+            txSeries[idx] += mArr[idx].tx;
+            if (mArr[idx].status === 'ACTIVE') activeSeries[idx]++;
+          }
+        }
+      }
 
       const canvas = document.getElementById('trendChart');
       if (!canvas) return;
@@ -1226,11 +1239,9 @@
             {
               label: 'Monthly Transactions',
               data: txSeries,
-              backgroundColor: 'rgba(30, 58, 138, 0.8)',
-              borderColor: 'rgba(30, 58, 138, 1)',
-              borderWidth: 1,
-              yAxisID: 'y',
+              backgroundColor: 'rgba(30, 58, 138, 0.78)',
               borderRadius: 4,
+              yAxisID: 'y',
               order: 2
             },
             {
@@ -1239,10 +1250,9 @@
               type: 'line',
               borderColor: '#059669',
               backgroundColor: '#059669',
+              borderWidth: 2.5,
               pointRadius: 4,
-              pointHoverRadius: 6,
-              borderWidth: 3,
-              tension: 0.25,
+              tension: 0.3,
               yAxisID: 'y1',
               order: 1
             }
@@ -1280,13 +1290,15 @@
 
     function openDrilldownNewTab(areaName, category, isBlockMode) {
       const selectedDist = document.getElementById('filterDistrict').value;
+      const selectedMonth = document.getElementById('filterMonth').value;
       const formatted3M = getLast3MonthsFormatted();
 
       const records = filteredData.filter(r => {
         if (isBlockMode ? r.block !== areaName : r.district !== areaName) return false;
+        const m = getMetricsForRow(r, selectedMonth);
         if (category === 'MOU') return isMouDone(r);
-        if (category === 'ACTIVE') return r.isCumActive;
-        if (category === 'INACTIVE') return !r.isCumActive;
+        if (category === 'ACTIVE') return m.isActive;
+        if (category === 'INACTIVE') return !m.isActive;
         if (category === '3M_INACTIVE') return r.inactive3M;
         if (category === 'DOWNLOADED') return r.noticeDownloaded;
         if (category === 'PAWATI') return r.pawatiUploaded;
@@ -1295,7 +1307,7 @@
 
       const titleMap = {
         'ALL': 'All Mapped Gram Panchayats', 'MOU': 'MoU Completed Gram Panchayats',
-        'ACTIVE': 'Active VLEs (Cumulative)', 'INACTIVE': 'Inactive VLEs (Cumulative)',
+        'ACTIVE': `Active VLEs (${selectedMonth})`, 'INACTIVE': `Inactive VLEs (${selectedMonth})`,
         '3M_INACTIVE': `Last 3 Month (${formatted3M}) Inactive VLEs`,
         'DOWNLOADED': 'Notice Downloaded GPs', 'PAWATI': 'Seal & Sign Pawati Uploaded GPs'
       };
@@ -1306,15 +1318,16 @@
 
       const tableRowsHtml = records.map((r, idx) => {
         const last3 = r.monthly.slice(-3).map(m => `${m.month}: ${m.tx}`).join(' | ');
+        const m = getMetricsForRow(r, selectedMonth);
         return `
           <tr>
             <td>${idx + 1}</td><td>${r.district}</td><td>${r.block}</td>
             <td><strong>${r.gp}</strong> (${r.gpCode})</td><td>${r.vleName}</td>
             <td style="font-family:monospace;">${r.cscId}</td><td>${r.phase}</td><td>${r.mouStatus}</td>
-            <td style="color:${r.isCumActive ? '#047857' : '#b91c1c'};font-weight:bold;">${r.isCumActive ? 'ACTIVE' : 'INACTIVE'}</td>
+            <td style="color:${m.isActive ? '#047857' : '#b91c1c'};font-weight:bold;">${m.isActive ? 'ACTIVE' : 'INACTIVE'}</td>
             <td>${last3}</td>
-            <td style="text-align:right;font-weight:bold;">${r.cumTx.toLocaleString('en-IN')}</td>
-            <td style="text-align:right;">₹${Math.round(r.cumAmt).toLocaleString('en-IN')}</td>
+            <td style="text-align:right;font-weight:bold;">${m.tx.toLocaleString('en-IN')}</td>
+            <td style="text-align:right;">₹${Math.round(m.amt).toLocaleString('en-IN')}</td>
           </tr>`;
       }).join('');
 
@@ -1346,8 +1359,8 @@
           </div>
           <table><thead><tr>
             <th>#</th><th>District</th><th>Block</th><th>Gram Panchayat (Code)</th><th>VLE Name</th>
-            <th>CSC ID</th><th>Phase</th><th>MoU Status</th><th>Cumulative Status</th><th>Last 3 Months Tx</th>
-            <th style="text-align:right;">Cumulative Tx</th><th style="text-align:right;">Cumulative Amt</th>
+            <th>CSC ID</th><th>Phase</th><th>MoU Status</th><th>Status (${selectedMonth})</th><th>Last 3 Months Tx</th>
+            <th style="text-align:right;">Tx (${selectedMonth})</th><th style="text-align:right;">Amt (${selectedMonth})</th>
           </tr></thead><tbody>${tableRowsHtml}</tbody></table>
           <script>
             function exportCSV() {
@@ -1370,8 +1383,8 @@
       const isBlockMode = selectedDist !== 'ALL';
 
       document.getElementById('geoTableTitle').textContent = isBlockMode
-        ? `Block-Wise Performance Summary — ${selectedDist} District`
-        : 'District-Wise Performance Summary (Chhattisgarh State)';
+        ? `Block-Wise Performance Summary — ${selectedDist} District (${selectedMonth})`
+        : `District-Wise Performance Summary — Chhattisgarh State (${selectedMonth})`;
       document.getElementById('geoColName').innerHTML = isBlockMode ? 'Block Name &updownarrow;' : 'District Name &updownarrow;';
 
       const map = {};
@@ -1667,7 +1680,7 @@
           applyJsonPayload(cachedJson, true);
           document.getElementById('liveBadgeText').textContent = `Cached: ${rawData.length.toLocaleString('en-IN')} GPs (Auto-Sync 5m)`;
         }
-        syncDashboardData(false);
+        syncDashboardData(true);
       });
 
       setInterval(() => syncDashboardData(false), AUTO_SYNC_MS);
