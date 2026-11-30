@@ -52,7 +52,7 @@
         <h1 class="text-xl md:text-2xl font-bold mt-1">Atal Digital Suvidha Kendra — Monitoring Portal</h1>
       </div>
 
-      <!-- Feature #6: Global Quick VLE / GP Scorecard Search + Controls -->
+      <!-- Global Quick VLE / GP Scorecard Search + Controls -->
       <div class="flex flex-wrap items-center gap-2">
         <div class="relative w-full sm:w-64">
           <input type="text" id="globalQuickSearch" onkeyup="handleGlobalQuickSearch(event)"
@@ -325,7 +325,7 @@
 
     </div>
 
-    <!-- TAB 2: DISTRICT & BLOCK WISE ANALYSIS (Desktop Table + Feature #6 Mobile Cards) -->
+    <!-- TAB 2: DISTRICT & BLOCK WISE ANALYSIS -->
     <div id="view-geo" class="hidden space-y-4">
       <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
         <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 mb-4">
@@ -348,7 +348,7 @@
           </div>
         </div>
 
-        <!-- Mobile Card View (Feature #6) -->
+        <!-- Mobile Card View -->
         <div id="geoMobileCards" class="md:hidden space-y-3"></div>
 
         <!-- Desktop Table View -->
@@ -376,7 +376,7 @@
       </div>
     </div>
 
-    <!-- TAB 3: SARPANCH MONITORING, STREAK FILTER (#2), OVERDUE TRACKER (#5) & MOBILE CARDS (#6) -->
+    <!-- TAB 3: SARPANCH MONITORING, STREAK FILTER, OVERDUE TRACKER & MOBILE CARDS -->
     <div id="view-sarpanch" class="hidden space-y-5">
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         <div class="bg-amber-50 border border-amber-200 p-4 rounded-xl">
@@ -389,7 +389,6 @@
           <h3 id="trackNoticeDownloaded" class="text-2xl font-extrabold text-blue-900 mt-1">0</h3>
           <p class="text-[11px] text-blue-700 mt-0.5">Auto-logged in Tracking Sheet</p>
         </div>
-        <!-- Feature #5: Overdue (>30 Days) KPI Card -->
         <div class="bg-rose-50 border border-rose-200 p-4 rounded-xl cursor-pointer hover:bg-rose-100/70 transition" onclick="document.getElementById('sarpanchFilterType').value='OVERDUE_30'; renderSarpanchTable();">
           <p class="text-xs font-bold text-rose-800 uppercase">Overdue (&gt;30 Days Pending)</p>
           <h3 id="trackOverdue30" class="text-2xl font-extrabold text-rose-700 mt-1">0</h3>
@@ -406,7 +405,6 @@
         <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 mb-4">
           <input type="text" id="gpSearchInput" onkeyup="renderSarpanchTable()" placeholder="Search by GP Name, GP Code, CSC ID, or VLE Name..." class="border border-slate-300 rounded-lg px-3 py-2 text-sm w-full md:w-80" />
           <div class="flex flex-wrap items-center gap-2">
-            <!-- Feature #2: Custom Inactive Streak Filter (All "Month / Months" written in full) -->
             <select id="sarpanchFilterType" onchange="renderSarpanchTable()" class="border border-slate-300 bg-white rounded-lg px-3 py-2 text-xs font-semibold text-indigo-950">
               <option value="3M_INACTIVE">Only Last 3-Month Continuous Inactive</option>
               <option value="NEVER_TX">Never Transacted (0 Tx Since Apr'25)</option>
@@ -422,7 +420,7 @@
           </div>
         </div>
 
-        <!-- Mobile Card View (Feature #6) -->
+        <!-- Mobile Card View -->
         <div id="sarpanchMobileCards" class="md:hidden space-y-3"></div>
 
         <!-- Desktop Table View -->
@@ -446,7 +444,7 @@
 
   </main>
 
-  <!-- Feature #6: VLE Monthly Scorecard Modal -->
+  <!-- VLE Monthly Scorecard Modal -->
   <div id="scorecardModal" class="fixed inset-0 bg-slate-900/70 hidden items-center justify-center p-3 z-50 overflow-y-auto">
     <div class="bg-white rounded-2xl max-w-3xl w-full shadow-2xl border border-slate-300 overflow-hidden my-4">
       <div class="bg-indigo-950 text-white px-5 py-3.5 flex justify-between items-center">
@@ -627,7 +625,7 @@
   <div id="dedicatedPrintWrapper" class="hidden"></div>
 
   <script>
-    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzQViqSWtkH7N5TAw4B4ZKJzVrOlpmyAj99X_nLU06lwqD6eJtN6Uv5ZqL22o__7VN1/exeC";
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzQViqSWtkH7N5TAw4B4ZKJzVrOlpmyAj99X_nLU06lwqD6eJtN6Uv5ZqL22o__7VN1/exec";
     const IDB_NAME = 'ADSK_FAST_DB_V8';
     const IDB_STORE = 'cacheStore';
     const AUTO_SYNC_MS = 5 * 60 * 1000;
@@ -684,7 +682,6 @@
       }
     }
 
-    // Feature #5: Helper to calculate days elapsed since notice download
     function parseIndianDateDaysAgo(dateStr) {
       if (!dateStr) return null;
       const m = String(dateStr).match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
@@ -720,71 +717,42 @@
       } catch (e) { cb(null); }
     }
 
-    // Fast Dual Sync: Direct Fetch + JSONP Fallback
-    async function syncDashboardData(forceFresh = false) {
+    // Direct Instant JSONP Sync (No CORS preflight / fetch delay)
+    function syncDashboardData(forceFresh = false) {
       if (isSyncing) return;
       isSyncing = true;
       const syncIcon = document.getElementById('syncIcon');
       if (syncIcon) syncIcon.classList.add('animate-spin');
       setSyncStatus('SYNCING', forceFresh ? 'Refreshing Live Sheet...' : 'Fast Syncing...');
 
-      const url = `${SCRIPT_URL}?refresh=${forceFresh ? '1' : '0'}&t=${Date.now()}`;
-
-      try {
-        const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 28000);
-        const resp = await fetch(url, { signal: controller.signal, redirect: 'follow' });
-        clearTimeout(timer);
-
-        if (resp.ok) {
-          const json = await resp.json();
-          if (json && json.status === 'success') {
-            handleGasResponse(json);
-            return;
-          } else if (json && json.status === 'error') {
-            throw new Error(json.message);
-          }
-        }
-      } catch (fetchErr) {
-        loadViaJsonp(forceFresh);
-        return;
-      }
-
-      isSyncing = false;
-      if (syncIcon) syncIcon.classList.remove('animate-spin');
-    }
-
-    function loadViaJsonp(forceFresh) {
       const oldScript = document.getElementById('gas-jsonp-script');
       if (oldScript) oldScript.remove();
 
-      const timeoutId = setTimeout(() => {
+      if (window._jsonpTimer) clearTimeout(window._jsonpTimer);
+      window._jsonpTimer = setTimeout(() => {
         if (isSyncing) {
           isSyncing = false;
-          const syncIcon = document.getElementById('syncIcon');
           if (syncIcon) syncIcon.classList.remove('animate-spin');
           setSyncStatus(
             'ERROR',
-            'Sync Timeout / Deployment Check',
-            'Server se response nahi aaya. Apps Script me Deploy → Manage deployments → Edit → New version → Deploy (Anyone) check karein.'
+            'Sync Timeout',
+            'Apps Script doGet(e) me callback parameter support check karein ya New Version Deploy karein.'
           );
         }
       }, 30000);
 
-      window._jsonpTimer = timeoutId;
       const script = document.createElement('script');
       script.id = 'gas-jsonp-script';
       script.src = `${SCRIPT_URL}?callback=handleGasResponse&refresh=${forceFresh ? '1' : '0'}&t=${Date.now()}`;
 
       script.onerror = () => {
-        clearTimeout(timeoutId);
+        clearTimeout(window._jsonpTimer);
         isSyncing = false;
-        const syncIcon = document.getElementById('syncIcon');
         if (syncIcon) syncIcon.classList.remove('animate-spin');
         setSyncStatus(
           'ERROR',
-          'Connection Blocked',
-          'Apps Script URL load nahi ho paya. Kripya Apps Script me "Who has access: Anyone" ke saath New Version Deploy karein.'
+          'Script Load Error',
+          'Apps Script URL se script load nahi ho paya. Apps Script me "Who has access: Anyone" ke saath New Version Deploy karein.'
         );
       };
 
@@ -955,7 +923,7 @@
       }
     }
 
-    // Feature #6: Global Quick VLE / GP Scorecard Search
+    // Global Quick VLE / GP Scorecard Search
     function handleGlobalQuickSearch(e) {
       const q = document.getElementById('globalQuickSearch').value.trim().toLowerCase();
       const dd = document.getElementById('quickSearchDropdown');
@@ -1735,7 +1703,7 @@
           </tr>`;
       }).join('');
 
-      // Mobile Cards View (Feature #6)
+      // Mobile Cards View
       document.getElementById('geoMobileCards').innerHTML = rows.map((item, idx) => {
         const safeName = item.name.replace(/'/g, "\\'");
         return `
@@ -1793,7 +1761,6 @@
             ${m.month}: ${m.tx}
           </span>`).join('') + `</div>`;
 
-        // Feature #5: Overdue Aging Tracker Badge
         let agingBadge = '';
         if (r.noticeDownloaded && !r.pawatiUploaded && r.noticeDaysAgo !== null) {
           if (r.noticeDaysAgo >= 30) {
@@ -1836,7 +1803,6 @@
             </td>
           </tr>`;
 
-        // Mobile Cards View (Feature #6)
         mobileArr[i] = `
           <div class="border border-slate-200 rounded-xl p-3.5 bg-slate-50/60 space-y-2.5 text-xs">
             <div class="flex justify-between items-start">
