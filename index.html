@@ -4,11 +4,13 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Atal Digital Suvidha Kendra — Monitoring Portal</title>
+  <link rel="preconnect" href="https://script.google.com" crossorigin>
+  <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js" defer></script>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;600;700&display=swap" rel="stylesheet">
   <style id="dynamicPageStyle">
     @page { size: A4 portrait; margin: 0; }
@@ -47,9 +49,9 @@
       <div>
         <div class="flex flex-wrap items-center gap-2">
           <span class="bg-amber-400 text-slate-900 text-xs font-extrabold px-2.5 py-0.5 rounded uppercase">CSC SPV Chhattisgarh</span>
-          <span id="liveBadge" class="bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 text-xs px-2.5 py-0.5 rounded-full flex items-center gap-1.5">
-            <span id="liveDot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
-            <span id="liveBadgeText">Auto-Sync Active (5 Min)</span>
+          <span id="liveBadge" class="bg-amber-500/20 text-amber-200 border border-amber-400/40 text-xs px-2.5 py-0.5 rounded-full flex items-center gap-1.5">
+            <span id="liveDot" class="w-2 h-2 rounded-full bg-amber-400 animate-ping"></span>
+            <span id="liveBadgeText">Connecting to Server...</span>
           </span>
         </div>
         <h1 class="text-xl md:text-2xl font-bold mt-1">Atal Digital Suvidha Kendra — Monitoring Portal</h1>
@@ -80,6 +82,9 @@
         </button>
       </div>
     </div>
+
+    <!-- Error / Sync Alert Strip -->
+    <div id="syncAlertBanner" class="hidden bg-rose-600 text-white text-xs font-semibold px-4 py-2 text-center"></div>
 
     <!-- Navigation Tabs -->
     <div class="max-w-7xl mx-auto px-4 flex gap-1 border-t border-white/10 pt-2 overflow-x-auto">
@@ -348,10 +353,8 @@
           </div>
         </div>
 
-        <!-- Mobile Card View -->
         <div id="geoMobileCards" class="md:hidden space-y-3"></div>
 
-        <!-- Desktop Table View -->
         <div class="hidden md:block overflow-x-auto">
           <table class="w-full text-left border-collapse text-xs">
             <thead>
@@ -426,7 +429,6 @@
           </div>
         </div>
 
-        <!-- Bulk ZIP Progress Bar -->
         <div id="bulkZipProgressBox" class="hidden mb-4 bg-indigo-50 border border-indigo-200 rounded-xl p-3 text-xs">
           <div class="flex justify-between font-bold text-indigo-950 mb-1">
             <span id="bulkZipProgressText">Preparing Gram Panchayat folders & PDFs...</span>
@@ -437,10 +439,8 @@
           </div>
         </div>
 
-        <!-- Mobile Card View for Sarpanch Monitoring -->
         <div id="sarpanchMobileCards" class="md:hidden space-y-3"></div>
 
-        <!-- Desktop Table View -->
         <div class="hidden md:block overflow-x-auto border border-slate-200 rounded-lg">
           <table class="w-full text-left border-collapse text-xs">
             <thead>
@@ -643,7 +643,7 @@
 
   <script>
     const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzQViqSWtkH7N5TAw4B4ZKJzVrOlpmyAj99X_nLU06lwqD6eJtN6Uv5ZqL22o__7VN1/exec";
-    const IDB_NAME = 'ADSK_FAST_DB_V8';
+    const IDB_NAME = 'ADSK_FAST_DB_V9';
     const IDB_STORE = 'cacheStore';
     const AUTO_SYNC_MS = 5 * 60 * 1000;
     const INR_EXCEL_FORMAT = '[$₹-4009] #,##,##0';
@@ -660,6 +660,30 @@
     let activeTab = 'overview';
     let dirtyTabs = { overview: true, geo: true, sarpanch: true };
     let geoSortState = { key: 'name', dir: 'asc' };
+
+    function setSyncStatus(state, text, alertMsg = '') {
+      const badge = document.getElementById('liveBadge');
+      const dot = document.getElementById('liveDot');
+      const badgeText = document.getElementById('liveBadgeText');
+      const alertBanner = document.getElementById('syncAlertBanner');
+
+      badgeText.textContent = text;
+      if (state === 'LIVE') {
+        badge.className = "bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 text-xs px-2.5 py-0.5 rounded-full flex items-center gap-1.5";
+        dot.className = "w-2 h-2 rounded-full bg-emerald-400";
+        alertBanner.classList.add('hidden');
+      } else if (state === 'SYNCING') {
+        badge.className = "bg-amber-500/20 text-amber-200 border border-amber-400/40 text-xs px-2.5 py-0.5 rounded-full flex items-center gap-1.5";
+        dot.className = "w-2 h-2 rounded-full bg-amber-400 animate-ping";
+      } else {
+        badge.className = "bg-rose-500/25 text-rose-200 border border-rose-400/50 text-xs px-2.5 py-0.5 rounded-full flex items-center gap-1.5";
+        dot.className = "w-2 h-2 rounded-full bg-rose-400";
+        if (alertMsg) {
+          alertBanner.textContent = alertMsg;
+          alertBanner.classList.remove('hidden');
+        }
+      }
+    }
 
     function applyExcelCurrencyFormat(ws, colIndices, startRow = 1) {
       if (!ws || !ws['!ref']) return;
@@ -714,26 +738,98 @@
       } catch (e) { cb(null); }
     }
 
-    function syncDashboardData(forceFresh = false) {
+    // Ultra-Fast Dual Sync: Direct Fetch (1s) + JSONP Fallback
+    async function syncDashboardData(forceFresh = false) {
       if (isSyncing) return;
       isSyncing = true;
       const syncIcon = document.getElementById('syncIcon');
       if (syncIcon) syncIcon.classList.add('animate-spin');
+      setSyncStatus('SYNCING', forceFresh ? 'Refreshing Live Sheet...' : 'Fast Syncing...');
 
+      const url = `${SCRIPT_URL}?refresh=${forceFresh ? '1' : '0'}&t=${Date.now()}`;
+
+      try {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 28000);
+        const resp = await fetch(url, { signal: controller.signal, redirect: 'follow' });
+        clearTimeout(timer);
+
+        if (resp.ok) {
+          const json = await resp.json();
+          if (json && json.status === 'success') {
+            handleGasResponse(json);
+            return;
+          } else if (json && json.status === 'error') {
+            throw new Error(json.message);
+          }
+        }
+      } catch (fetchErr) {
+        // Fallback to JSONP if CORS/Redirect blocks direct fetch
+        loadViaJsonp(forceFresh);
+        return;
+      }
+
+      isSyncing = false;
+      if (syncIcon) syncIcon.classList.remove('animate-spin');
+    }
+
+    function loadViaJsonp(forceFresh) {
       const oldScript = document.getElementById('gas-jsonp-script');
       if (oldScript) oldScript.remove();
 
+      const timeoutId = setTimeout(() => {
+        if (isSyncing) {
+          isSyncing = false;
+          const syncIcon = document.getElementById('syncIcon');
+          if (syncIcon) syncIcon.classList.remove('animate-spin');
+          setSyncStatus(
+            'ERROR',
+            'Sync Timeout / Deployment Check',
+            'Server se response nahi aaya. Apps Script me Deploy → Manage deployments → Edit → New version → Deploy (Anyone) check karein.'
+          );
+        }
+      }, 30000);
+
+      window._jsonpTimer = timeoutId;
       const script = document.createElement('script');
       script.id = 'gas-jsonp-script';
-      script.src = `${SCRIPT_URL}?callback=handleGasResponse&refresh=${forceFresh ? '1' : '0'}`;
+      script.src = `${SCRIPT_URL}?callback=handleGasResponse&refresh=${forceFresh ? '1' : '0'}&t=${Date.now()}`;
 
       script.onerror = () => {
+        clearTimeout(timeoutId);
         isSyncing = false;
+        const syncIcon = document.getElementById('syncIcon');
         if (syncIcon) syncIcon.classList.remove('animate-spin');
+        setSyncStatus(
+          'ERROR',
+          'Connection Blocked',
+          'Apps Script URL load nahi ho paya. Kripya Apps Script me "Who has access: Anyone" ke saath New Version Deploy karein.'
+        );
       };
 
       document.body.appendChild(script);
     }
+
+    window.handleGasResponse = function(json) {
+      if (window._jsonpTimer) clearTimeout(window._jsonpTimer);
+      const syncIcon = document.getElementById('syncIcon');
+      try {
+        if (!json || json.status !== 'success') {
+          throw new Error(json?.message || "Invalid response from Apps Script");
+        }
+        applyJsonPayload(json, false);
+
+        const nowTime = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        document.getElementById('lastSyncTime').textContent = `Last: ${nowTime}`;
+        setSyncStatus('LIVE', `Live: ${rawData.length.toLocaleString('en-IN')} GPs`);
+      } catch (err) {
+        console.error(err);
+        setSyncStatus('ERROR', 'Script Error', 'Apps Script Error: ' + err.message);
+      } finally {
+        if (syncIcon) syncIcon.classList.remove('animate-spin');
+        isSyncing = false;
+      }
+    };
 
     function cleanMonthLabel(m) {
       const str = String(m || '').trim();
@@ -880,25 +976,6 @@
       }
     }
 
-    window.handleGasResponse = function(json) {
-      const syncIcon = document.getElementById('syncIcon');
-      try {
-        if (!json || json.status !== 'success') throw new Error(json?.message || "Sync Error");
-        applyJsonPayload(json, false);
-
-        const nowTime = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-        document.getElementById('lastSyncTime').textContent = `Last: ${nowTime}`;
-        document.getElementById('liveBadgeText').textContent = `Live: ${rawData.length.toLocaleString('en-IN')} GPs`;
-        document.getElementById('liveDot').className = "w-2 h-2 rounded-full bg-emerald-400";
-      } catch (err) {
-        console.error(err);
-      } finally {
-        if (syncIcon) syncIcon.classList.remove('animate-spin');
-        isSyncing = false;
-      }
-    };
-
-    // Global Quick Search & VLE Scorecard
     function handleGlobalQuickSearch(e) {
       const q = document.getElementById('globalQuickSearch').value.trim().toLowerCase();
       const dd = document.getElementById('quickSearchDropdown');
@@ -1454,6 +1531,7 @@
     }
 
     function renderTrendChart() {
+      if (typeof Chart === 'undefined') return;
       const labels = availableMonths;
       const txSeries = new Array(labels.length).fill(0);
       const activeSeries = new Array(labels.length).fill(0);
@@ -1886,7 +1964,6 @@
         </div>`;
     }
 
-    // Bulk Block Notice ZIP Folder (Har Gram Panchayat ke alag folder me uske GP naam ki PDF)
     async function downloadBulkBlockNoticesZip() {
       if (!sarpanchCurrentList.length) {
         alert("Bulk ZIP generate karne ke liye kam se kam 1 Gram Panchayat filter me honi chahiye.");
@@ -1920,7 +1997,6 @@
       const today = new Date();
       const folderNameCount = {};
 
-      // Hidden offscreen container for clean PDF rendering
       const renderHolder = document.createElement('div');
       renderHolder.style.position = 'fixed';
       renderHolder.style.left = '-9999px';
@@ -1935,7 +2011,6 @@
           progPct.textContent = `${pct}%`;
           progBar.style.width = `${pct}%`;
 
-          // Unique Gram Panchayat folder name (agar ek hi naam ki 2 GP hon to GP Code jodein)
           let baseGpName = sanitizeFolderOrFileName(r.gp || `GP_${r.gpCode}`);
           if (folderNameCount[baseGpName]) {
             folderNameCount[baseGpName]++;
@@ -1958,11 +2033,9 @@
             .from(element)
             .outputPdf('blob');
 
-          // Create folder with Gram Panchayat name and put renamed PDF inside
           const gpFolder = zip.folder(baseGpName);
           gpFolder.file(`${baseGpName}.pdf`, pdfBlob);
 
-          // Log notice download in background
           if (!r.noticeDownloaded) {
             fetch(SCRIPT_URL, {
               method: 'POST',
@@ -2202,13 +2275,14 @@
       XLSX.writeFile(wb, `ADSK_Monitoring_Report_${new Date().toISOString().slice(0, 10)}.xlsx`);
     }
 
+    // 0ms Instant Boot from IndexedDB + Fast Server Cache (refresh=0)
     (function bootPortal() {
       loadFromIDB((cachedJson) => {
         if (cachedJson) {
           applyJsonPayload(cachedJson, true);
-          document.getElementById('liveBadgeText').textContent = `Cached: ${rawData.length.toLocaleString('en-IN')} GPs (Auto-Sync 5 Min)`;
+          setSyncStatus('LIVE', `Cached: ${rawData.length.toLocaleString('en-IN')} GPs (Syncing...)`);
         }
-        syncDashboardData(true);
+        syncDashboardData(false);
       });
 
       setInterval(() => syncDashboardData(false), AUTO_SYNC_MS);
