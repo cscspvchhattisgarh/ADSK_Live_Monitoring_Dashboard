@@ -4,9 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Atal Digital Suvidha Kendra — Monitoring Portal</title>
+  <link rel="preconnect" href="https://script.google.com" crossorigin>
+  <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js" defer></script>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;600;700&display=swap" rel="stylesheet">
   <style id="dynamicPageStyle">
     @page { size: A4 portrait; margin: 0; }
@@ -50,9 +52,17 @@
         <h1 class="text-xl md:text-2xl font-bold mt-1">Atal Digital Suvidha Kendra — Monitoring Portal</h1>
       </div>
 
+      <!-- Feature #6: Global Quick VLE / GP Scorecard Search + Controls -->
       <div class="flex flex-wrap items-center gap-2">
+        <div class="relative w-full sm:w-64">
+          <input type="text" id="globalQuickSearch" onkeyup="handleGlobalQuickSearch(event)"
+            placeholder="Quick Scorecard: CSC ID / GP Code / Name..."
+            class="w-full bg-white/15 text-white placeholder-blue-200 border border-white/25 rounded-lg px-3 py-1.5 text-xs focus:outline-none focus:bg-white focus:text-slate-900 focus:placeholder-slate-400 transition" />
+          <div id="quickSearchDropdown" class="hidden absolute left-0 right-0 mt-1 bg-white text-slate-800 rounded-xl shadow-2xl border border-slate-200 z-50 max-h-72 overflow-y-auto divide-y divide-slate-100"></div>
+        </div>
+
         <div class="bg-white/10 border border-white/15 rounded-lg px-3 py-1.5 flex items-center gap-2 text-xs">
-          <span class="font-semibold text-emerald-300">Auto-Sync (5m)</span>
+          <span class="font-semibold text-emerald-300">Auto-Sync (5 Min)</span>
           <span class="text-white/40">|</span>
           <span id="lastSyncTime" class="text-blue-200">Last: --:--</span>
         </div>
@@ -69,6 +79,9 @@
         </button>
       </div>
     </div>
+
+    <!-- Error / Sync Alert Strip -->
+    <div id="syncAlertBanner" class="hidden bg-rose-600 text-white text-xs font-semibold px-4 py-2 text-center"></div>
 
     <!-- Navigation Tabs -->
     <div class="max-w-7xl mx-auto px-4 flex gap-1 border-t border-white/10 pt-2 overflow-x-auto">
@@ -146,8 +159,8 @@
         <h2 id="kpiActive" class="text-2xl font-extrabold text-emerald-600 mt-1">0</h2>
         <p id="kpiActivePct" class="text-[11px] text-emerald-600 font-semibold mt-1">0% Active Rate</p>
       </div>
-      <div class="bg-rose-50 p-4 rounded-xl border border-rose-200 shadow-sm cursor-pointer" onclick="switchTab('sarpanch')">
-        <p class="text-xs font-bold text-rose-700 uppercase">Last 3M Inactive</p>
+      <div class="bg-rose-50 p-4 rounded-xl border border-rose-200 shadow-sm cursor-pointer hover:bg-rose-100/60 transition" onclick="switchTab('sarpanch')">
+        <p class="text-xs font-bold text-rose-700 uppercase">Last 3 Months Inactive</p>
         <h2 id="kpiInactive3M" class="text-2xl font-extrabold text-rose-600 mt-1">0</h2>
         <p class="text-[11px] text-rose-600 font-semibold mt-1">Generate Notice PDF →</p>
       </div>
@@ -236,7 +249,7 @@
         </div>
       </div>
 
-      <!-- Top Transacting VLE List (Without CSC ID & Phase) -->
+      <!-- Top Transacting VLE List -->
       <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
         <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 pb-4 border-b border-slate-200">
           <div>
@@ -244,7 +257,7 @@
               <span class="bg-emerald-100 text-emerald-800 text-[11px] font-bold px-2 py-0.5 rounded uppercase">Top Performers</span>
               <h3 class="text-base font-bold text-slate-900">Top Transacting VLE List — District-Wise & Block-Wise</h3>
             </div>
-            <p class="text-xs text-slate-500 mt-0.5">Cumulative ya kisi bhi specific Month ke anusaar District-wise / Block-wise Top VLE list nikalein</p>
+            <p class="text-xs text-slate-500 mt-0.5">Kisi bhi VLE ke naam par click karke unka Monthly Scorecard dekhein</p>
           </div>
           <button onclick="downloadTopVlesExcel()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-4 py-2 rounded-lg shadow transition self-start lg:self-auto">
             Download Top VLE List (Excel)
@@ -312,7 +325,7 @@
 
     </div>
 
-    <!-- TAB 2: DISTRICT & BLOCK WISE ANALYSIS -->
+    <!-- TAB 2: DISTRICT & BLOCK WISE ANALYSIS (Desktop Table + Feature #6 Mobile Cards) -->
     <div id="view-geo" class="hidden space-y-4">
       <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
         <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 mb-4">
@@ -327,14 +340,19 @@
               <option value="tx_desc">Sort: Transactions (High → Low)</option>
               <option value="active_desc">Sort: Active VLEs (High → Low)</option>
               <option value="inactive_desc">Sort: Inactive VLEs (High → Low)</option>
-              <option value="inact3m_desc">Sort: Last 3M Inactive (High → Low)</option>
+              <option value="inact3m_desc">Sort: Last 3 Months Inactive (High → Low)</option>
               <option value="mou_desc">Sort: MoU Completed (High → Low)</option>
               <option value="gps_desc">Sort: Total GPs (High → Low)</option>
             </select>
             <input type="text" id="geoSearch" onkeyup="renderGeoTable()" placeholder="Search District or Block..." class="border border-slate-300 rounded-lg px-3 py-1.5 text-sm w-full sm:w-56" />
           </div>
         </div>
-        <div class="overflow-x-auto">
+
+        <!-- Mobile Card View (Feature #6) -->
+        <div id="geoMobileCards" class="md:hidden space-y-3"></div>
+
+        <!-- Desktop Table View -->
+        <div class="hidden md:block overflow-x-auto">
           <table class="w-full text-left border-collapse text-xs">
             <thead>
               <tr class="bg-slate-100 text-slate-700 border-b border-slate-300 uppercase select-none">
@@ -345,7 +363,7 @@
                 <th onclick="toggleGeoSort('active')" class="p-2.5 text-right cursor-pointer hover:bg-slate-200 text-emerald-800">Active VLEs ↕</th>
                 <th onclick="toggleGeoSort('inactive')" class="p-2.5 text-right cursor-pointer hover:bg-slate-200 text-amber-800">Inactive VLEs ↕</th>
                 <th onclick="toggleGeoSort('actPct')" class="p-2.5 text-right cursor-pointer hover:bg-slate-200">Active % ↕</th>
-                <th onclick="toggleGeoSort('inact3m')" id="thLast3MHeader" class="p-2.5 text-right cursor-pointer hover:bg-slate-200 text-rose-700">Last 3 Month Inactive ↕</th>
+                <th onclick="toggleGeoSort('inact3m')" id="thLast3MHeader" class="p-2.5 text-right cursor-pointer hover:bg-slate-200 text-rose-700">Last 3 Months Inactive ↕</th>
                 <th onclick="toggleGeoSort('downloaded')" class="p-2.5 text-right cursor-pointer hover:bg-slate-200">Notice Downloaded ↕</th>
                 <th onclick="toggleGeoSort('pawati')" class="p-2.5 text-right cursor-pointer hover:bg-slate-200 text-emerald-700">Pawati Uploaded ↕</th>
                 <th onclick="toggleGeoSort('tx')" class="p-2.5 text-right cursor-pointer hover:bg-slate-200">Transactions ↕</th>
@@ -358,9 +376,9 @@
       </div>
     </div>
 
-    <!-- TAB 3: SARPANCH MONITORING, NOTICE PDF & PAWATI UPLOAD -->
+    <!-- TAB 3: SARPANCH MONITORING, STREAK FILTER (#2), OVERDUE TRACKER (#5) & MOBILE CARDS (#6) -->
     <div id="view-sarpanch" class="hidden space-y-5">
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         <div class="bg-amber-50 border border-amber-200 p-4 rounded-xl">
           <p class="text-xs font-bold text-amber-800 uppercase">Total Last 3-Month Inactive GPs</p>
           <h3 id="trackTotalInactive" class="text-2xl font-extrabold text-amber-950 mt-1">0</h3>
@@ -371,6 +389,12 @@
           <h3 id="trackNoticeDownloaded" class="text-2xl font-extrabold text-blue-900 mt-1">0</h3>
           <p class="text-[11px] text-blue-700 mt-0.5">Auto-logged in Tracking Sheet</p>
         </div>
+        <!-- Feature #5: Overdue (>30 Days) KPI Card -->
+        <div class="bg-rose-50 border border-rose-200 p-4 rounded-xl cursor-pointer hover:bg-rose-100/70 transition" onclick="document.getElementById('sarpanchFilterType').value='OVERDUE_30'; renderSarpanchTable();">
+          <p class="text-xs font-bold text-rose-800 uppercase">Overdue (&gt;30 Days Pending)</p>
+          <h3 id="trackOverdue30" class="text-2xl font-extrabold text-rose-700 mt-1">0</h3>
+          <p class="text-[11px] text-rose-600 font-semibold mt-0.5">Notice issued, Pawati overdue →</p>
+        </div>
         <div class="bg-emerald-50 border border-emerald-200 p-4 rounded-xl">
           <p class="text-xs font-bold text-emerald-800 uppercase">Seal & Sign Pawati Uploaded</p>
           <h3 id="trackPawatiUploaded" class="text-2xl font-extrabold text-emerald-900 mt-1">0</h3>
@@ -380,10 +404,16 @@
 
       <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
         <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 mb-4">
-          <input type="text" id="gpSearchInput" onkeyup="renderSarpanchTable()" placeholder="Search by GP Name, GP Code, CSC ID, or VLE Name..." class="border border-slate-300 rounded-lg px-3 py-2 text-sm w-full md:w-96" />
+          <input type="text" id="gpSearchInput" onkeyup="renderSarpanchTable()" placeholder="Search by GP Name, GP Code, CSC ID, or VLE Name..." class="border border-slate-300 rounded-lg px-3 py-2 text-sm w-full md:w-80" />
           <div class="flex flex-wrap items-center gap-2">
-            <select id="sarpanchFilterType" onchange="renderSarpanchTable()" class="border border-slate-300 bg-white rounded-lg px-3 py-2 text-xs font-semibold">
+            <!-- Feature #2: Custom Inactive Streak Filter (All "Month / Months" written in full) -->
+            <select id="sarpanchFilterType" onchange="renderSarpanchTable()" class="border border-slate-300 bg-white rounded-lg px-3 py-2 text-xs font-semibold text-indigo-950">
               <option value="3M_INACTIVE">Only Last 3-Month Continuous Inactive</option>
+              <option value="NEVER_TX">Never Transacted (0 Tx Since Apr'25)</option>
+              <option value="STOPPED_RECENT">Previously Active, Now Stopped (Last 1–2 Months)</option>
+              <option value="2M_INACTIVE">Last 2-Month Inactive</option>
+              <option value="1M_INACTIVE">Last 1-Month Inactive</option>
+              <option value="OVERDUE_30">Overdue (&gt;30 Days Notice Sent, No Pawati)</option>
               <option value="NOTICE_DOWNLOADED">Notice Downloaded (Pending Pawati)</option>
               <option value="PAWATI_UPLOADED">Pawati Uploaded (Completed)</option>
               <option value="ALL_GP">All Gram Panchayats (Sarpanch View)</option>
@@ -392,7 +422,11 @@
           </div>
         </div>
 
-        <div class="overflow-x-auto border border-slate-200 rounded-lg">
+        <!-- Mobile Card View (Feature #6) -->
+        <div id="sarpanchMobileCards" class="md:hidden space-y-3"></div>
+
+        <!-- Desktop Table View -->
+        <div class="hidden md:block overflow-x-auto border border-slate-200 rounded-lg">
           <table class="w-full text-left border-collapse text-xs">
             <thead>
               <tr class="bg-rose-50 text-rose-950 border-b border-rose-200 uppercase">
@@ -400,7 +434,7 @@
                 <th class="p-2.5 whitespace-nowrap">Gram Panchayat (Code)</th>
                 <th class="p-2.5 whitespace-nowrap">VLE Name & CSC ID</th>
                 <th class="p-2.5 whitespace-nowrap">Last 3 Months Status</th>
-                <th class="p-2.5 whitespace-nowrap">Tracking Status</th>
+                <th class="p-2.5 whitespace-nowrap">Tracking & Aging Status</th>
                 <th class="p-2.5 text-center whitespace-nowrap sticky right-0 bg-rose-100 border-l border-rose-200 shadow-sm">Notice PDF & Pawati Upload</th>
               </tr>
             </thead>
@@ -411,6 +445,55 @@
     </div>
 
   </main>
+
+  <!-- Feature #6: VLE Monthly Scorecard Modal -->
+  <div id="scorecardModal" class="fixed inset-0 bg-slate-900/70 hidden items-center justify-center p-3 z-50 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-3xl w-full shadow-2xl border border-slate-300 overflow-hidden my-4">
+      <div class="bg-indigo-950 text-white px-5 py-3.5 flex justify-between items-center">
+        <div>
+          <span class="text-[10px] font-bold uppercase tracking-wider bg-amber-400 text-slate-900 px-2 py-0.5 rounded">VLE Performance Scorecard</span>
+          <h3 id="scVleName" class="text-base font-bold mt-1">VLE Name</h3>
+        </div>
+        <button onclick="closeScorecardModal()" class="text-white/80 hover:text-white text-2xl font-bold leading-none">&times;</button>
+      </div>
+      <div class="p-5 space-y-4 text-xs max-h-[80vh] overflow-y-auto">
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 bg-slate-50 p-3 rounded-xl border border-slate-200">
+          <div><span class="text-slate-400 block">District / Block</span><strong id="scDistBlock" class="text-slate-800">-</strong></div>
+          <div><span class="text-slate-400 block">Gram Panchayat</span><strong id="scGp" class="text-indigo-900">-</strong></div>
+          <div><span class="text-slate-400 block">CSC ID & Phase</span><strong id="scCscPhase" class="font-mono text-slate-800">-</strong></div>
+          <div><span class="text-slate-400 block">MoU & Service</span><strong id="scMouService" class="text-emerald-800">-</strong></div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-3">
+          <div class="bg-blue-50 border border-blue-200 p-3 rounded-xl text-center">
+            <span class="text-[11px] font-bold text-blue-800 uppercase">Cumulative Tx</span>
+            <div id="scCumTx" class="text-xl font-extrabold text-blue-950 mt-0.5">0</div>
+          </div>
+          <div class="bg-emerald-50 border border-emerald-200 p-3 rounded-xl text-center">
+            <span class="text-[11px] font-bold text-emerald-800 uppercase">Cumulative Amount</span>
+            <div id="scCumAmt" class="text-xl font-extrabold text-emerald-950 mt-0.5">₹0</div>
+          </div>
+          <div class="bg-amber-50 border border-amber-200 p-3 rounded-xl text-center">
+            <span class="text-[11px] font-bold text-amber-800 uppercase">Active Months</span>
+            <div id="scActiveMonths" class="text-xl font-extrabold text-amber-950 mt-0.5">0 / 0</div>
+          </div>
+        </div>
+
+        <div>
+          <h4 class="font-bold text-slate-800 mb-2 uppercase text-[11px]">Month-by-Month Transaction Breakdown</h4>
+          <div id="scMonthGrid" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-2"></div>
+        </div>
+
+        <div class="flex flex-wrap justify-between items-center gap-2 pt-3 border-t border-slate-200">
+          <div id="scTrackingInfo" class="text-slate-600 font-semibold">Notice Status: Not Generated</div>
+          <div class="flex gap-2">
+            <button id="scOpenNoticeBtn" class="bg-rose-600 hover:bg-rose-700 text-white font-bold px-3.5 py-2 rounded-lg">Generate Notice PDF</button>
+            <button id="scOpenPawatiBtn" class="bg-amber-600 hover:bg-amber-700 text-white font-bold px-3.5 py-2 rounded-lg">Upload Pawati</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <!-- Official Notice PDF Preview Modal -->
   <div id="noticeModal" class="fixed inset-0 bg-slate-900/70 hidden items-center justify-center p-3 z-50 overflow-y-auto">
@@ -545,7 +628,7 @@
 
   <script>
     const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzQViqSWtkH7N5TAw4B4ZKJzVrOlpmyAj99X_nLU06lwqD6eJtN6Uv5ZqL22o__7VN1/exec";
-    const IDB_NAME = 'ADSK_FAST_DB_V6';
+    const IDB_NAME = 'ADSK_FAST_DB_V8';
     const IDB_STORE = 'cacheStore';
     const AUTO_SYNC_MS = 5 * 60 * 1000;
     const INR_EXCEL_FORMAT = '[$₹-4009] #,##,##0';
@@ -563,6 +646,30 @@
     let dirtyTabs = { overview: true, geo: true, sarpanch: true };
     let geoSortState = { key: 'name', dir: 'asc' };
 
+    function setSyncStatus(state, text, alertMsg = '') {
+      const badge = document.getElementById('liveBadge');
+      const dot = document.getElementById('liveDot');
+      const badgeText = document.getElementById('liveBadgeText');
+      const alertBanner = document.getElementById('syncAlertBanner');
+
+      badgeText.textContent = text;
+      if (state === 'LIVE') {
+        badge.className = "bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 text-xs px-2.5 py-0.5 rounded-full flex items-center gap-1.5";
+        dot.className = "w-2 h-2 rounded-full bg-emerald-400";
+        alertBanner.classList.add('hidden');
+      } else if (state === 'SYNCING') {
+        badge.className = "bg-amber-500/20 text-amber-200 border border-amber-400/40 text-xs px-2.5 py-0.5 rounded-full flex items-center gap-1.5";
+        dot.className = "w-2 h-2 rounded-full bg-amber-400 animate-ping";
+      } else {
+        badge.className = "bg-rose-500/25 text-rose-200 border border-rose-400/50 text-xs px-2.5 py-0.5 rounded-full flex items-center gap-1.5";
+        dot.className = "w-2 h-2 rounded-full bg-rose-400";
+        if (alertMsg) {
+          alertBanner.textContent = alertMsg;
+          alertBanner.classList.remove('hidden');
+        }
+      }
+    }
+
     function applyExcelCurrencyFormat(ws, colIndices, startRow = 1) {
       if (!ws || !ws['!ref']) return;
       const range = XLSX.utils.decode_range(ws['!ref']);
@@ -575,6 +682,17 @@
           }
         });
       }
+    }
+
+    // Feature #5: Helper to calculate days elapsed since notice download
+    function parseIndianDateDaysAgo(dateStr) {
+      if (!dateStr) return null;
+      const m = String(dateStr).match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+      if (!m) return null;
+      const dt = new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1]));
+      if (isNaN(dt.getTime())) return null;
+      const diffMs = Date.now() - dt.getTime();
+      return Math.max(0, Math.floor(diffMs / (1000 * 60 * 60 * 24)));
     }
 
     function saveToIDB(payload) {
@@ -602,26 +720,95 @@
       } catch (e) { cb(null); }
     }
 
-    function syncDashboardData(forceFresh = false) {
+    // Fast Dual Sync: Direct Fetch + JSONP Fallback
+    async function syncDashboardData(forceFresh = false) {
       if (isSyncing) return;
       isSyncing = true;
       const syncIcon = document.getElementById('syncIcon');
       if (syncIcon) syncIcon.classList.add('animate-spin');
+      setSyncStatus('SYNCING', forceFresh ? 'Refreshing Live Sheet...' : 'Fast Syncing...');
 
+      const url = `${SCRIPT_URL}?refresh=${forceFresh ? '1' : '0'}&t=${Date.now()}`;
+
+      try {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 28000);
+        const resp = await fetch(url, { signal: controller.signal, redirect: 'follow' });
+        clearTimeout(timer);
+
+        if (resp.ok) {
+          const json = await resp.json();
+          if (json && json.status === 'success') {
+            handleGasResponse(json);
+            return;
+          } else if (json && json.status === 'error') {
+            throw new Error(json.message);
+          }
+        }
+      } catch (fetchErr) {
+        loadViaJsonp(forceFresh);
+        return;
+      }
+
+      isSyncing = false;
+      if (syncIcon) syncIcon.classList.remove('animate-spin');
+    }
+
+    function loadViaJsonp(forceFresh) {
       const oldScript = document.getElementById('gas-jsonp-script');
       if (oldScript) oldScript.remove();
 
+      const timeoutId = setTimeout(() => {
+        if (isSyncing) {
+          isSyncing = false;
+          const syncIcon = document.getElementById('syncIcon');
+          if (syncIcon) syncIcon.classList.remove('animate-spin');
+          setSyncStatus(
+            'ERROR',
+            'Sync Timeout / Deployment Check',
+            'Server se response nahi aaya. Apps Script me Deploy → Manage deployments → Edit → New version → Deploy (Anyone) check karein.'
+          );
+        }
+      }, 30000);
+
+      window._jsonpTimer = timeoutId;
       const script = document.createElement('script');
       script.id = 'gas-jsonp-script';
-      script.src = `${SCRIPT_URL}?callback=handleGasResponse&refresh=${forceFresh ? '1' : '0'}`;
+      script.src = `${SCRIPT_URL}?callback=handleGasResponse&refresh=${forceFresh ? '1' : '0'}&t=${Date.now()}`;
 
       script.onerror = () => {
+        clearTimeout(timeoutId);
         isSyncing = false;
+        const syncIcon = document.getElementById('syncIcon');
         if (syncIcon) syncIcon.classList.remove('animate-spin');
+        setSyncStatus(
+          'ERROR',
+          'Connection Blocked',
+          'Apps Script URL load nahi ho paya. Kripya Apps Script me "Who has access: Anyone" ke saath New Version Deploy karein.'
+        );
       };
 
       document.body.appendChild(script);
     }
+
+    window.handleGasResponse = function(json) {
+      if (window._jsonpTimer) clearTimeout(window._jsonpTimer);
+      const syncIcon = document.getElementById('syncIcon');
+      try {
+        if (!json || json.status !== 'success') throw new Error(json?.message || "Sync Error");
+        applyJsonPayload(json, false);
+
+        const nowTime = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        document.getElementById('lastSyncTime').textContent = `Last: ${nowTime}`;
+        setSyncStatus('LIVE', `Live: ${rawData.length.toLocaleString('en-IN')} GPs`);
+      } catch (err) {
+        console.error(err);
+        setSyncStatus('ERROR', 'Script Error', 'Apps Script Error: ' + err.message);
+      } finally {
+        if (syncIcon) syncIcon.classList.remove('animate-spin');
+        isSyncing = false;
+      }
+    };
 
     function cleanMonthLabel(m) {
       const str = String(m || '').trim();
@@ -641,7 +828,6 @@
       return upper && !upper.includes('CUMULATIVE') && !upper.includes('CUMM');
     }
 
-    // APR'25 = 0, MAY'25 = 1, JUN'25 = 2 ... NOV'26 = 19
     function getCumulativeMonthCount() {
       const mList = availableMonths;
       if (!mList.length) return 1;
@@ -709,6 +895,11 @@
           };
         }
 
+        const len = monthlyArr.length;
+        const inactive1M = len >= 1 ? monthlyArr[len - 1].status === 'INACTIVE' : false;
+        const inactive2M = len >= 2 ? (monthlyArr[len - 1].status === 'INACTIVE' && monthlyArr[len - 2].status === 'INACTIVE') : false;
+        const inactive3M = r[15] === 1 || (len >= 3 && inactive2M && monthlyArr[len - 3].status === 'INACTIVE');
+
         const cumTx = Number(r[13]) || 0;
         const cumAmt = Number(r[14]) || 0;
         const isCumAct = r[16] !== undefined ? (r[16] === 1) : (cumTx > 0 || anyActive);
@@ -717,6 +908,8 @@
         if (/^[1-5]$/.test(phaseVal)) {
           phaseVal = `PHASE ${phaseVal}`;
         }
+
+        const noticeDaysAgo = (tr.downloaded && !tr.pawatiUploaded) ? parseIndianDateDaysAgo(tr.downloadTime) : null;
 
         rawData[idx] = {
           district: fromDict(r[0]),
@@ -735,9 +928,12 @@
           cumTx,
           cumAmt,
           isCumActive: isCumAct,
-          inactive3M: r[15] === 1,
+          inactive1M,
+          inactive2M,
+          inactive3M,
           noticeDownloaded: tr.downloaded,
           downloadTime: tr.downloadTime || '',
+          noticeDaysAgo,
           pawatiUploaded: tr.pawatiUploaded,
           pawatiUrl: tr.pawatiUrl || '',
           uploadTime: tr.uploadTime || ''
@@ -759,23 +955,97 @@
       }
     }
 
-    window.handleGasResponse = function(json) {
-      const syncIcon = document.getElementById('syncIcon');
-      try {
-        if (!json || json.status !== 'success') throw new Error(json?.message || "Sync Error");
-        applyJsonPayload(json, false);
-
-        const nowTime = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-        document.getElementById('lastSyncTime').textContent = `Last: ${nowTime}`;
-        document.getElementById('liveBadgeText').textContent = `Live: ${rawData.length.toLocaleString('en-IN')} GPs`;
-        document.getElementById('liveDot').className = "w-2 h-2 rounded-full bg-emerald-400";
-      } catch (err) {
-        console.error(err);
-      } finally {
-        if (syncIcon) syncIcon.classList.remove('animate-spin');
-        isSyncing = false;
+    // Feature #6: Global Quick VLE / GP Scorecard Search
+    function handleGlobalQuickSearch(e) {
+      const q = document.getElementById('globalQuickSearch').value.trim().toLowerCase();
+      const dd = document.getElementById('quickSearchDropdown');
+      if (q.length < 2) {
+        dd.classList.add('hidden');
+        return;
       }
-    };
+
+      const matches = [];
+      for (let i = 0; i < rawData.length; i++) {
+        const r = rawData[i];
+        if (
+          r.cscId.toLowerCase().includes(q) ||
+          r.gpCode.toLowerCase().includes(q) ||
+          r.gp.toLowerCase().includes(q) ||
+          r.vleName.toLowerCase().includes(q)
+        ) {
+          matches.push(r);
+          if (matches.length >= 15) break;
+        }
+      }
+
+      if (!matches.length) {
+        dd.innerHTML = `<div class="p-3 text-xs text-slate-500">Koi VLE ya Gram Panchayat nahi mili.</div>`;
+      } else {
+        dd.innerHTML = matches.map(r => `
+          <div onclick="openVleScorecard('${r.gpCode.replace(/'/g, "\\'")}', '${r.cscId.replace(/'/g, "\\'")}')"
+               class="p-2.5 hover:bg-indigo-50 cursor-pointer flex justify-between items-center text-xs">
+            <div>
+              <div class="font-bold text-indigo-950">${r.vleName} <span class="font-mono text-[11px] text-slate-500">(${r.cscId})</span></div>
+              <div class="text-[11px] text-slate-600">GP: <strong>${r.gp}</strong> (${r.gpCode}) • ${r.block}, ${r.district}</div>
+            </div>
+            <span class="text-[11px] font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded">View Card →</span>
+          </div>`).join('');
+      }
+      dd.classList.remove('hidden');
+    }
+
+    document.addEventListener('click', (e) => {
+      const box = document.getElementById('globalQuickSearch');
+      const dd = document.getElementById('quickSearchDropdown');
+      if (box && dd && !box.contains(e.target) && !dd.contains(e.target)) {
+        dd.classList.add('hidden');
+      }
+    });
+
+    function openVleScorecard(gpCode, cscId) {
+      document.getElementById('quickSearchDropdown').classList.add('hidden');
+      const r = rawData.find(item => item.gpCode === gpCode && item.cscId === cscId) || rawData.find(item => item.gpCode === gpCode);
+      if (!r) return;
+
+      document.getElementById('scVleName').textContent = r.vleName || 'N/A';
+      document.getElementById('scDistBlock').textContent = `${r.district} / ${r.block}`;
+      document.getElementById('scGp').textContent = `${r.gp} (${r.gpCode})`;
+      document.getElementById('scCscPhase').textContent = `${r.cscId} • ${r.phase || 'N/A'}`;
+      document.getElementById('scMouService').textContent = `${r.mouStatus} • ${r.serviceType}`;
+
+      document.getElementById('scCumTx').textContent = r.cumTx.toLocaleString('en-IN');
+      document.getElementById('scCumAmt').textContent = '₹' + Math.round(r.cumAmt).toLocaleString('en-IN');
+
+      const activeMCount = r.monthly.filter(m => m.status === 'ACTIVE').length;
+      document.getElementById('scActiveMonths').textContent = `${activeMCount} / ${r.monthly.length}`;
+
+      document.getElementById('scMonthGrid').innerHTML = r.monthly.map(m => `
+        <div class="p-2 rounded-lg border ${m.status === 'ACTIVE' ? 'bg-emerald-50/70 border-emerald-200' : 'bg-rose-50/60 border-rose-200'}">
+          <div class="flex justify-between items-center text-[10px] font-bold">
+            <span class="text-slate-700">${m.month}</span>
+            <span class="${m.status === 'ACTIVE' ? 'text-emerald-700' : 'text-rose-700'}">${m.status === 'ACTIVE' ? 'ACT' : 'INACT'}</span>
+          </div>
+          <div class="font-extrabold text-slate-900 text-xs mt-1">${m.tx.toLocaleString('en-IN')} Tx</div>
+          <div class="text-[10px] text-slate-500">₹${Math.round(m.amt).toLocaleString('en-IN')}</div>
+        </div>`).join('');
+
+      document.getElementById('scTrackingInfo').innerHTML = r.pawatiUploaded
+        ? `<span class="text-emerald-700">✓ Pawati Uploaded (${r.uploadTime})</span>`
+        : r.noticeDownloaded
+          ? `<span class="text-blue-700">Notice Downloaded (${r.downloadTime})</span>`
+          : `<span class="text-slate-500">Notice Status: Not Generated Yet</span>`;
+
+      document.getElementById('scOpenNoticeBtn').onclick = () => { closeScorecardModal(); openNotice(r); };
+      document.getElementById('scOpenPawatiBtn').onclick = () => { closeScorecardModal(); openPawatiModal(r); };
+
+      document.getElementById('scorecardModal').classList.remove('hidden');
+      document.getElementById('scorecardModal').classList.add('flex');
+    }
+
+    function closeScorecardModal() {
+      document.getElementById('scorecardModal').classList.add('hidden');
+      document.getElementById('scorecardModal').classList.remove('flex');
+    }
 
     function formatMonthLabel(rawM) {
       const m = String(rawM || '').trim();
@@ -796,7 +1066,7 @@
     function updateDynamic3MonthHeaders() {
       const formatted3M = getLast3MonthsFormatted();
       document.getElementById('last3MonthsNames').textContent = formatted3M;
-      document.getElementById('thLast3MHeader').textContent = `Last 3 Month (${formatted3M}) Inactive ↕`;
+      document.getElementById('thLast3MHeader').textContent = `Last 3 Months (${formatted3M}) Inactive ↕`;
     }
 
     function populateDropdowns() {
@@ -936,7 +1206,7 @@
 
     function updateKPIs(selectedMonth) {
       const total = filteredData.length;
-      let mouDone = 0, inactive3M = 0, downloadedCnt = 0, pawatiCnt = 0;
+      let mouDone = 0, inactive3M = 0, downloadedCnt = 0, pawatiCnt = 0, overdue30Cnt = 0;
       let activeCount = 0, totalTx = 0, totalAmt = 0;
 
       for (let i = 0; i < total; i++) {
@@ -945,6 +1215,9 @@
         if (r.inactive3M) inactive3M++;
         if (r.noticeDownloaded) downloadedCnt++;
         if (r.pawatiUploaded) pawatiCnt++;
+        if (r.noticeDownloaded && !r.pawatiUploaded && r.noticeDaysAgo !== null && r.noticeDaysAgo >= 30) {
+          overdue30Cnt++;
+        }
         const m = getMetricsForRow(r, selectedMonth);
         if (m.isActive) activeCount++;
         totalTx += m.tx;
@@ -965,6 +1238,7 @@
 
       document.getElementById('trackTotalInactive').textContent = inactive3M.toLocaleString('en-IN');
       document.getElementById('trackNoticeDownloaded').textContent = downloadedCnt.toLocaleString('en-IN');
+      document.getElementById('trackOverdue30').textContent = overdue30Cnt.toLocaleString('en-IN');
       document.getElementById('trackPawatiUploaded').textContent = pawatiCnt.toLocaleString('en-IN');
     }
 
@@ -1118,7 +1392,6 @@
         { s: { r: 1, c: 10 }, e: { r: 1, c: 11 } },
         { s: { r: 1, c: 12 }, e: { r: 1, c: 13 } }
       ];
-      // Format Amount columns (Col index 11 & 13) with native Indian Rupee Currency format
       applyExcelCurrencyFormat(ws, [11, 13], 3);
 
       ws['!cols'] = [
@@ -1200,7 +1473,9 @@
           <td class="p-2.5 font-bold text-slate-800">${r.district}</td>
           <td class="p-2.5 text-slate-600">${r.block}</td>
           <td class="p-2.5 font-semibold text-slate-800">${r.gp} <span class="text-slate-400">(${r.gpCode})</span></td>
-          <td class="p-2.5 font-semibold">${r.vleName}</td>
+          <td class="p-2.5">
+            <button onclick="openVleScorecard('${r.gpCode.replace(/'/g, "\\'")}', '${r.cscId.replace(/'/g, "\\'")}')" class="font-bold text-indigo-900 hover:underline text-left">${r.vleName}</button>
+          </td>
           <td class="p-2.5 text-right font-extrabold text-blue-700">${r.pTx.toLocaleString('en-IN')}</td>
           <td class="p-2.5 text-right font-bold text-emerald-700">₹${Math.round(r.pAmt).toLocaleString('en-IN')}</td>
         </tr>`).join('') || '<tr><td colspan="8" class="p-4 text-center text-slate-400">No transaction records found for selected filter.</td></tr>';
@@ -1226,7 +1501,6 @@
       }));
 
       const ws = XLSX.utils.json_to_sheet(excelRows);
-      // Format 'Amount (Rs.)' column (index 9) as native Indian Rupee Currency number
       applyExcelCurrencyFormat(ws, [9], 1);
 
       ws['!cols'] = [{ wch: 7 }, { wch: 15 }, { wch: 24 }, { wch: 20 }, { wch: 24 }, { wch: 12 }, { wch: 26 }, { wch: 16 }, { wch: 14 }, { wch: 18 }];
@@ -1238,6 +1512,7 @@
     }
 
     function renderTrendChart() {
+      if (typeof Chart === 'undefined') return;
       const labels = availableMonths;
       const txSeries = new Array(labels.length).fill(0);
       const activeSeries = new Array(labels.length).fill(0);
@@ -1334,7 +1609,7 @@
       const titleMap = {
         'ALL': 'All Mapped Gram Panchayats', 'MOU': 'MoU Completed Gram Panchayats',
         'ACTIVE': `Active VLEs (${selectedMonth})`, 'INACTIVE': `Inactive VLEs (${selectedMonth})`,
-        '3M_INACTIVE': `Last 3 Month (${formatted3M}) Inactive VLEs`,
+        '3M_INACTIVE': `Last 3 Months (${formatted3M}) Inactive VLEs`,
         'DOWNLOADED': 'Notice Downloaded GPs', 'PAWATI': 'Seal & Sign Pawati Uploaded GPs'
       };
 
@@ -1459,6 +1734,27 @@
             <td class="p-2.5 text-right font-semibold">₹${Math.round(item.amt).toLocaleString('en-IN')}</td>
           </tr>`;
       }).join('');
+
+      // Mobile Cards View (Feature #6)
+      document.getElementById('geoMobileCards').innerHTML = rows.map((item, idx) => {
+        const safeName = item.name.replace(/'/g, "\\'");
+        return `
+          <div class="border border-slate-200 rounded-xl p-3.5 bg-slate-50/70 space-y-2 text-xs">
+            <div class="flex justify-between items-center border-b border-slate-200 pb-2">
+              <button onclick="openDrilldownNewTab('${safeName}', 'ALL', ${isBlockMode})" class="font-extrabold text-indigo-900 text-sm text-left">${idx + 1}. ${item.name}</button>
+              <span class="bg-emerald-100 text-emerald-800 font-bold px-2 py-0.5 rounded">${item.actPct.toFixed(1)}% Active</span>
+            </div>
+            <div class="grid grid-cols-3 gap-2 text-center">
+              <div class="bg-white p-2 rounded border border-slate-200"><span class="text-[10px] text-slate-400 block">GPs / MoU</span><strong>${item.gps} / ${item.mou}</strong></div>
+              <div class="bg-white p-2 rounded border border-slate-200"><span class="text-[10px] text-emerald-600 block">Active</span><strong class="text-emerald-700">${item.active}</strong></div>
+              <div class="bg-white p-2 rounded border border-slate-200"><span class="text-[10px] text-rose-600 block">3 Months Inact</span><strong class="text-rose-700">${item.inact3m}</strong></div>
+            </div>
+            <div class="flex justify-between items-center pt-1 text-[11px]">
+              <span>Tx: <strong>${item.tx.toLocaleString('en-IN')}</strong> | Amt: <strong>₹${Math.round(item.amt).toLocaleString('en-IN')}</strong></span>
+              <span class="text-blue-700 font-semibold">Notice: ${item.downloaded} | Pawati: ${item.pawati}</span>
+            </div>
+          </div>`;
+      }).join('');
     }
 
     function renderSarpanchTable() {
@@ -1467,8 +1763,14 @@
 
       sarpanchCurrentList = filteredData.filter(r => {
         if (mode === '3M_INACTIVE' && !r.inactive3M) return false;
-        if (mode === 'NOTICE_DOWNLOADED' && !r.noticeDownloaded) return false;
+        if (mode === 'NEVER_TX' && r.cumTx > 0) return false;
+        if (mode === 'STOPPED_RECENT' && !(r.cumTx > 0 && r.inactive1M)) return false;
+        if (mode === '2M_INACTIVE' && !r.inactive2M) return false;
+        if (mode === '1M_INACTIVE' && !r.inactive1M) return false;
+        if (mode === 'OVERDUE_30' && !(r.noticeDownloaded && !r.pawatiUploaded && r.noticeDaysAgo !== null && r.noticeDaysAgo >= 30)) return false;
+        if (mode === 'NOTICE_DOWNLOADED' && !(r.noticeDownloaded && !r.pawatiUploaded)) return false;
         if (mode === 'PAWATI_UPLOADED' && !r.pawatiUploaded) return false;
+
         if (q) {
           const hay = `${r.gp} ${r.gpCode} ${r.cscId} ${r.vleName} ${r.block}`.toLowerCase();
           if (!hay.includes(q)) return false;
@@ -1480,21 +1782,33 @@
 
       const slice = sarpanchCurrentList.slice(0, 300);
       const htmlArr = new Array(slice.length);
+      const mobileArr = new Array(slice.length);
 
       for (let i = 0; i < slice.length; i++) {
         const r = slice[i];
         const last3 = r.monthly.slice(-3);
 
-        // Single-line horizontal badges (flex-nowrap + whitespace-nowrap)
         const badges = `<div class="flex flex-nowrap items-center gap-1 whitespace-nowrap">` + last3.map(m => `
           <span class="inline-block px-1.5 py-0.5 rounded text-[10px] font-bold whitespace-nowrap ${m.status === 'ACTIVE' ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">
             ${m.month}: ${m.tx}
           </span>`).join('') + `</div>`;
 
+        // Feature #5: Overdue Aging Tracker Badge
+        let agingBadge = '';
+        if (r.noticeDownloaded && !r.pawatiUploaded && r.noticeDaysAgo !== null) {
+          if (r.noticeDaysAgo >= 30) {
+            agingBadge = `<span class="inline-block mt-0.5 bg-rose-600 text-white px-1.5 py-0.5 rounded text-[9px] font-extrabold">OVERDUE (${r.noticeDaysAgo} Days)</span>`;
+          } else if (r.noticeDaysAgo >= 15) {
+            agingBadge = `<span class="inline-block mt-0.5 bg-amber-500 text-white px-1.5 py-0.5 rounded text-[9px] font-bold">${r.noticeDaysAgo} Days Pending</span>`;
+          } else {
+            agingBadge = `<span class="inline-block mt-0.5 bg-slate-200 text-slate-700 px-1.5 py-0.5 rounded text-[9px] font-semibold">${r.noticeDaysAgo} Days ago</span>`;
+          }
+        }
+
         const statusBadge = r.pawatiUploaded
           ? `<div class="whitespace-nowrap"><span class="inline-block bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded font-bold text-[10px]">✓ Pawati Uploaded</span><div class="text-[10px] text-slate-400 mt-0.5">${r.uploadTime}</div></div>`
           : r.noticeDownloaded
-            ? `<div class="whitespace-nowrap"><span class="inline-block bg-blue-100 text-blue-800 px-2 py-0.5 rounded font-bold text-[10px]">Notice Downloaded</span><div class="text-[10px] text-slate-400 mt-0.5">${r.downloadTime}</div></div>`
+            ? `<div class="whitespace-nowrap"><span class="inline-block bg-blue-100 text-blue-800 px-2 py-0.5 rounded font-bold text-[10px]">Notice Downloaded</span> ${agingBadge}<div class="text-[10px] text-slate-400 mt-0.5">${r.downloadTime}</div></div>`
             : `<span class="inline-block bg-slate-100 text-slate-600 px-2 py-0.5 rounded text-[10px] whitespace-nowrap">Pending Action</span>`;
 
         const pawatiAction = r.pawatiUploaded
@@ -1508,7 +1822,10 @@
           <tr class="hover:bg-rose-50/40">
             <td class="p-2.5 whitespace-nowrap"><div class="font-bold text-slate-800">${r.district}</div><div class="text-slate-500">${r.block}</div></td>
             <td class="p-2.5 whitespace-nowrap"><div class="font-bold text-indigo-900">${r.gp}</div><div class="text-[11px] text-slate-500">Code: ${r.gpCode}</div></td>
-            <td class="p-2.5 whitespace-nowrap"><div class="font-semibold text-slate-800">${r.vleName}</div><div class="text-[11px] font-mono text-slate-500">CSC: ${r.cscId}</div></td>
+            <td class="p-2.5 whitespace-nowrap">
+              <button onclick="openVleScorecard('${r.gpCode.replace(/'/g, "\\'")}', '${r.cscId.replace(/'/g, "\\'")}')" class="font-semibold text-slate-800 hover:text-indigo-700 hover:underline text-left">${r.vleName}</button>
+              <div class="text-[11px] font-mono text-slate-500">CSC: ${r.cscId}</div>
+            </td>
             <td class="p-2.5 whitespace-nowrap">${badges}</td>
             <td class="p-2.5 whitespace-nowrap">${statusBadge}</td>
             <td class="p-2.5 whitespace-nowrap sticky right-0 bg-white border-l border-slate-200 shadow-sm">
@@ -1518,9 +1835,28 @@
               </div>
             </td>
           </tr>`;
+
+        // Mobile Cards View (Feature #6)
+        mobileArr[i] = `
+          <div class="border border-slate-200 rounded-xl p-3.5 bg-slate-50/60 space-y-2.5 text-xs">
+            <div class="flex justify-between items-start">
+              <div>
+                <div class="font-extrabold text-indigo-950 text-sm">${r.gp} <span class="text-xs font-normal text-slate-500">(${r.gpCode})</span></div>
+                <div class="text-[11px] text-slate-500">${r.block}, ${r.district}</div>
+              </div>
+              ${statusBadge}
+            </div>
+            <div class="text-slate-700">VLE: <strong>${r.vleName}</strong> <span class="font-mono text-[11px] text-slate-500">(${r.cscId})</span></div>
+            <div class="overflow-x-auto">${badges}</div>
+            <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-200">
+              <button onclick="openNoticeByIdx(${i})" class="bg-rose-600 text-white px-3 py-1.5 rounded-lg text-[11px] font-bold">Notice PDF</button>
+              ${pawatiAction}
+            </div>
+          </div>`;
       }
 
       document.getElementById('sarpanchTableBody').innerHTML = htmlArr.join('');
+      document.getElementById('sarpanchMobileCards').innerHTML = mobileArr.join('');
     }
 
     function openNoticeByIdx(idx) { if (sarpanchCurrentList[idx]) openNotice(sarpanchCurrentList[idx]); }
@@ -1582,6 +1918,7 @@
 
         activeRecord.noticeDownloaded = true;
         activeRecord.downloadTime = new Date().toLocaleString('en-IN');
+        activeRecord.noticeDaysAgo = 0;
         updateKPIs(document.getElementById('filterMonth').value);
         dirtyTabs.geo = true;
         renderSarpanchTable();
@@ -1715,6 +2052,7 @@
           'Cumulative Status': r.isCumActive ? 'ACTIVE' : 'INACTIVE',
           'Last 3-Month Continuous Inactive': r.inactive3M ? 'YES (ALERT)' : 'NO',
           'Notice Downloaded': r.noticeDownloaded ? 'YES' : 'NO',
+          'Pending Days Since Notice': r.noticeDaysAgo !== null ? r.noticeDaysAgo : '',
           'Pawati Uploaded': r.pawatiUploaded ? 'YES' : 'NO',
           'Pawati Drive Link': r.pawatiUrl || '',
           'Last 3 Months Tx': last3.map(m => `${m.month}:${m.tx}`).join(' | '),
@@ -1723,8 +2061,7 @@
         };
       });
       const ws = XLSX.utils.json_to_sheet(rows);
-      // Format 'Cumulative Amount (Rs.)' column (index 16) as native Indian Rupee Currency number
-      applyExcelCurrencyFormat(ws, [16], 1);
+      applyExcelCurrencyFormat(ws, [17], 1);
 
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, 'ADSK_Monitoring');
@@ -1735,9 +2072,9 @@
       loadFromIDB((cachedJson) => {
         if (cachedJson) {
           applyJsonPayload(cachedJson, true);
-          document.getElementById('liveBadgeText').textContent = `Cached: ${rawData.length.toLocaleString('en-IN')} GPs (Auto-Sync 5m)`;
+          setSyncStatus('LIVE', `Cached: ${rawData.length.toLocaleString('en-IN')} GPs (Auto-Sync 5 Min)`);
         }
-        syncDashboardData(true);
+        syncDashboardData(false);
       });
 
       setInterval(() => syncDashboardData(false), AUTO_SYNC_MS);
