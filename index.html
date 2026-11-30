@@ -171,8 +171,8 @@
         <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 mb-4">
           <div>
             <h3 class="text-base font-bold text-slate-900">ADSK REPORT - PHASE 1 TO 5 (Consolidated Summary Table)</h3>
-            <p class="text-xs text-slate-500">
-              VLE/Month Avg = Total Tx ÷ (Active VLE × Month Count) | Active Month Count: <span id="snapMonthCountBadge" class="font-bold text-indigo-700">1</span>
+            <p id="snapFormulaNote" class="text-xs text-slate-500">
+              Cumulative Avg = Total Tx ÷ (Active VLE × 19 Months) | Apr'25 = 0, May'25 = 1
             </p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
@@ -548,7 +548,7 @@
 
   <script>
     const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzQViqSWtkH7N5TAw4B4ZKJzVrOlpmyAj99X_nLU06lwqD6eJtN6Uv5ZqL22o__7VN1/exec";
-    const IDB_NAME = 'ADSK_FAST_DB_V4';
+    const IDB_NAME = 'ADSK_FAST_DB_V5';
     const IDB_STORE = 'cacheStore';
     const AUTO_SYNC_MS = 5 * 60 * 1000;
 
@@ -629,37 +629,30 @@
       return upper && !upper.includes('CUMULATIVE') && !upper.includes('CUMM');
     }
 
-    // Month sequence count: APR'25 = 1, MAY'25 = 2, JUN'25 = 3, etc.
-    function getMonthSequenceCount(monthLabel) {
+    // APR'25 = 0, MAY'25 = 1, JUN'25 = 2 ... NOV'26 = 19
+    function getCumulativeMonthCount() {
       const mList = availableMonths;
       if (!mList.length) return 1;
 
-      if (monthLabel === 'CUMULATIVE') {
-        const lastMonth = mList[mList.length - 1];
-        return computeSequenceFromStartMonth(lastMonth, mList.length);
-      }
-
-      const idx = mList.indexOf(monthLabel);
-      return computeSequenceFromStartMonth(monthLabel, idx >= 0 ? idx + 1 : 1);
-    }
-
-    function computeSequenceFromStartMonth(label, fallbackCount) {
+      const lastMonth = mList[mList.length - 1];
       const monthNames = {
         JAN: 0, FEB: 1, MAR: 2, APR: 3, MAY: 4, JUN: 5,
         JUL: 6, AUG: 7, SEP: 8, OCT: 9, NOV: 10, DEC: 11
       };
-      const clean = String(label || '').trim().toUpperCase();
+      const clean = String(lastMonth || '').trim().toUpperCase();
       const match = clean.match(/^([A-Z]{3})[A-Z]*[\s'\-\/]*(\d{2,4})$/);
       if (match && monthNames[match[1]] !== undefined) {
         const mIdx = monthNames[match[1]];
         let yr = parseInt(match[2], 10);
         if (yr < 100) yr += 2000;
-        // Start month APR 2025 -> (2025 * 12 + 3) = Sequence 1
-        const startMonIdx = availableMonths.length && availableMonths[0].toUpperCase().startsWith('MAY') ? 4 : 3;
-        const diff = (yr * 12 + mIdx) - (2025 * 12 + startMonIdx) + 1;
-        if (diff >= 1) return diff;
+        // MAY 2025 (2025*12 + 4) = 1, APR 2025 (2025*12 + 3) = 0
+        const diffFromMay25 = (yr * 12 + mIdx) - (2025 * 12 + 4) + 1;
+        if (diffFromMay25 >= 1) return diffFromMay25;
       }
-      return Math.max(1, fallbackCount);
+
+      // Fallback: if first month is APR'25, count from MAY'25 onward
+      const hasApr25 = mList[0] && mList[0].toUpperCase().includes('APR');
+      return Math.max(1, hasApr25 ? mList.length - 1 : mList.length);
     }
 
     function applyJsonPayload(json, fromLocalCache = false) {
@@ -805,12 +798,11 @@
       fillSelect('filterPhase', phases, 'All Phases (Phase 1 to 5)');
       fillSelect('filterMou', mous, 'All MoU Status');
 
-      // Global Period / Month Dropdown (Cumulative + All Individual Months)
+      // Clean Month Names in Global Dropdown (Without Month #1 to #20)
       const monthSel = document.getElementById('filterMonth');
       monthSel.innerHTML = `<option value="CUMULATIVE">Cumulative (All Months)</option>`;
       [...availableMonths].reverse().forEach(m => {
-        const seq = getMonthSequenceCount(m);
-        monthSel.innerHTML += `<option value="${m}">${m} (Month #${seq})</option>`;
+        monthSel.innerHTML += `<option value="${m}">${m}</option>`;
       });
 
       // Top Transacting VLE Period Dropdown
@@ -959,7 +951,7 @@
       document.getElementById('kpiInactive3M').textContent = inactive3M.toLocaleString('en-IN');
       document.getElementById('inactiveTabCount').textContent = inactive3M.toLocaleString('en-IN');
       document.getElementById('kpiTx').textContent = totalTx.toLocaleString('en-IN');
-      document.getElementById('kpiPeriodLabel1').textContent = selectedMonth;
+      document.getElementById('kpiPeriodLabel1').textContent = selectedMonth === 'CUMULATIVE' ? 'Cumulative' : selectedMonth;
       document.getElementById('kpiAmt').textContent = '₹' + Math.round(totalAmt).toLocaleString('en-IN');
       document.getElementById('kpiAmtCr').textContent = `₹${(totalAmt / 10000000).toFixed(2)} Cr`;
 
@@ -972,7 +964,9 @@
       const selectedDist = document.getElementById('filterDistrict').value;
       const selectedMonth = document.getElementById('filterMonth').value;
       const isBlockMode = selectedDist !== 'ALL';
-      const monthCount = getMonthSequenceCount(selectedMonth);
+
+      // Cumulative = divide by month count (Apr'25=0, May'25=1...); Specific Month = divide by 1 (No month divide)
+      const monthDivisor = selectedMonth === 'CUMULATIVE' ? getCumulativeMonthCount() : 1;
 
       const map = {};
       for (let i = 0; i < filteredData.length; i++) {
@@ -994,10 +988,9 @@
         g.amt += metrics.amt;
       }
 
-      // Per Active VLE Per Month Calculation: Total Tx / (Active VLE * Month Count)
       const list = Object.values(map).sort((a, b) => a.name.localeCompare(b.name)).map(g => {
         const gpCount = g.gpSet.size || g.vleCount;
-        const activeDenom = g.activeVle * monthCount;
+        const activeDenom = g.activeVle * monthDivisor;
         return {
           name: g.name, gpCount, vleCount: g.vleCount, mouCompleted: g.mouCompleted, mouPending: g.mouPending,
           kioskBc: g.kioskBc, digipay: g.digipay, activeVle: g.activeVle, inactiveVle: g.inactiveVle,
@@ -1014,20 +1007,26 @@
         return acc;
       }, { gpCount: 0, vleCount: 0, mouCompleted: 0, mouPending: 0, kioskBc: 0, digipay: 0, activeVle: 0, inactiveVle: 0, tx: 0, amt: 0 });
 
-      const totActiveDenom = totals.activeVle * monthCount;
+      const totActiveDenom = totals.activeVle * monthDivisor;
       totals.vleMonthTx = totActiveDenom > 0 ? Math.round(totals.tx / totActiveDenom) : 0;
       totals.vleMonthAmt = totActiveDenom > 0 ? Math.round(totals.amt / totActiveDenom) : 0;
 
-      return { isBlockMode, selectedMonth, monthCount, list, totals };
+      return { isBlockMode, selectedMonth, monthDivisor, list, totals };
     }
 
     function renderSnapshotReport() {
-      const { isBlockMode, selectedMonth, monthCount, list, totals } = buildSnapshotRows();
+      const { isBlockMode, selectedMonth, monthDivisor, list, totals } = buildSnapshotRows();
       document.getElementById('snapAreaColHeader').textContent = isBlockMode ? 'BLOCK NAME' : 'DISTRICT NAME';
-      document.getElementById('snapMonthCountBadge').textContent = `${monthCount} (${selectedMonth})`;
-      document.getElementById('snapReportTopHeader').textContent = selectedMonth === 'CUMULATIVE'
-        ? `CUMMULATIVE REPORT (MONTHS: ${monthCount})`
-        : `MONTHLY REPORT: ${selectedMonth.toUpperCase()} (MONTH #${monthCount})`;
+
+      if (selectedMonth === 'CUMULATIVE') {
+        document.getElementById('snapFormulaNote').innerHTML =
+          `Formula: Total Tx ÷ (Active VLE × <span class="font-bold text-indigo-700">${monthDivisor}</span> Months) &nbsp;|&nbsp; (Apr'25 = 0, May'25 = 1 se count)`;
+        document.getElementById('snapReportTopHeader').textContent = `CUMMULATIVE REPORT 24 APR'25 ONWARDS`;
+      } else {
+        document.getElementById('snapFormulaNote').innerHTML =
+          `Formula (${selectedMonth}): Total Tx ÷ Active VLE &nbsp;|&nbsp; Total Amount ÷ Active VLE (No month divide)`;
+        document.getElementById('snapReportTopHeader').textContent = `MONTHLY REPORT: ${selectedMonth.toUpperCase()}`;
+      }
 
       const makeTotalRow = () => `
         <tr class="bg-slate-200 font-extrabold text-slate-950">
@@ -1084,11 +1083,11 @@
     }
 
     function exportSnapshotFormattedExcel() {
-      const { isBlockMode, selectedMonth, monthCount, list, totals } = buildSnapshotRows();
+      const { isBlockMode, selectedMonth, list, totals } = buildSnapshotRows();
       const areaLabel = isBlockMode ? 'BLOCK NAME' : 'DISTRICT NAME';
       const topBanner = selectedMonth === 'CUMULATIVE'
-        ? `CUMMULATIVE REPORT (MONTHS: ${monthCount})`
-        : `MONTHLY REPORT: ${selectedMonth.toUpperCase()} (MONTH #${monthCount})`;
+        ? `CUMMULATIVE REPORT 24 APR'25 ONWARDS`
+        : `MONTHLY REPORT: ${selectedMonth.toUpperCase()}`;
 
       const aoa = [
         ['ADSK REPORT - PHASE 1 TO 5', '', '', '', '', '', 'TYPE OF SERVICE', '', topBanner, '', '', '', '', ''],
