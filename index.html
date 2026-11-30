@@ -548,7 +548,7 @@
 
   <script>
     const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzQViqSWtkH7N5TAw4B4ZKJzVrOlpmyAj99X_nLU06lwqD6eJtN6Uv5ZqL22o__7VN1/exec";
-    const IDB_NAME = 'ADSK_FAST_DB_V2';
+    const IDB_NAME = 'ADSK_FAST_DB_V3';
     const IDB_STORE = 'cacheStore';
     const AUTO_SYNC_MS = 5 * 60 * 1000;
 
@@ -611,12 +611,21 @@
       document.body.appendChild(script);
     }
 
+    function formatRawSheetMonth(m) {
+      const str = String(m || '').trim();
+      const dateMatch = str.match(/^[A-Za-z]{3}\s+([A-Za-z]{3})\s+\d{1,2}\s+(\d{4})/);
+      if (dateMatch) {
+        return `${dateMatch[1]}'${dateMatch[2].slice(-2)}`;
+      }
+      return str;
+    }
+
     function isValidMonthLabel(m) {
       const upper = String(m || '').trim().toUpperCase();
       return upper && !upper.includes('TOTAL') && !upper.includes('CUMULATIVE') && !upper.includes('CUMM');
     }
 
-    // Calculate month sequence count: May'25 = 1, Jun'25 = 2, Jul'25 = 3, etc.
+    // Month sequence count: May'25 = 1, Jun'25 = 2, Jul'25 = 3, etc.
     function getMonthSequenceCount(monthLabel) {
       const mList = availableMonths;
       if (!mList.length) return 1;
@@ -641,7 +650,6 @@
         const mIdx = monthNames[match[1]];
         let yr = parseInt(match[2], 10);
         if (yr < 100) yr += 2000;
-        // May 2025 -> (2025 * 12 + 4) = Base 1
         const diff = (yr * 12 + mIdx) - (2025 * 12 + 4) + 1;
         if (diff >= 1) return diff;
       }
@@ -654,8 +662,9 @@
       availableMonths = [];
 
       rawMonths.forEach((m, idx) => {
-        if (isValidMonthLabel(m)) {
-          availableMonths.push(m);
+        const cleanLabel = formatRawSheetMonth(m);
+        if (isValidMonthLabel(cleanLabel)) {
+          availableMonths.push(cleanLabel);
           validMonthIndices.push(idx);
         }
       });
@@ -695,7 +704,6 @@
         const cumAmt = Number(r[14]) || 0;
         const isCumAct = r[16] !== undefined ? (r[16] === 1) : (cumTx > 0 || anyActive);
 
-        // Normalize Phase string from Column P (e.g., "1" -> "PHASE 1", "Phase 2" -> "PHASE 2")
         let phaseVal = fromDict(r[11]).toUpperCase();
         if (/^[1-5]$/.test(phaseVal)) {
           phaseVal = `PHASE ${phaseVal}`;
@@ -784,8 +792,6 @@
 
     function populateDropdowns() {
       const districts = [...new Set(rawData.map(r => r.district).filter(Boolean))].sort((a, b) => a.localeCompare(b));
-
-      // Extract Phases from Column P (exclude any accidental Male/Female entries)
       const phases = [...new Set(rawData.map(r => r.phase).filter(p => p && p !== 'MALE' && p !== 'FEMALE'))].sort((a, b) => a.localeCompare(b));
       const mous = [...new Set(rawData.map(r => r.mouStatus).filter(Boolean))].sort();
 
@@ -859,7 +865,6 @@
     function onGlobalMonthChange() {
       const selectedMonth = document.getElementById('filterMonth').value;
       const topPeriodSel = document.getElementById('topVlePeriod');
-      // Sync Top VLE Period dropdown when user selects a specific month in top filter
       if ([...topPeriodSel.options].some(o => o.value === selectedMonth)) {
         topPeriodSel.value = selectedMonth;
       }
@@ -961,8 +966,6 @@
       const selectedDist = document.getElementById('filterDistrict').value;
       const selectedMonth = document.getElementById('filterMonth').value;
       const isBlockMode = selectedDist !== 'ALL';
-
-      // Month count calculation: May'25 = 1, Jun'25 = 2, ... up to current/selected month
       const monthCount = getMonthSequenceCount(selectedMonth);
 
       const map = {};
