@@ -4,13 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Atal Digital Suvidha Kendra — Monitoring Portal</title>
-  <link rel="preconnect" href="https://script.google.com" crossorigin>
-  <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js" defer></script>
-  <script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js" defer></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" defer></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;600;700&display=swap" rel="stylesheet">
   <style id="dynamicPageStyle">
     @page { size: A4 portrait; margin: 0; }
@@ -49,9 +45,9 @@
       <div>
         <div class="flex flex-wrap items-center gap-2">
           <span class="bg-amber-400 text-slate-900 text-xs font-extrabold px-2.5 py-0.5 rounded uppercase">CSC SPV Chhattisgarh</span>
-          <span id="liveBadge" class="bg-amber-500/20 text-amber-200 border border-amber-400/40 text-xs px-2.5 py-0.5 rounded-full flex items-center gap-1.5">
-            <span id="liveDot" class="w-2 h-2 rounded-full bg-amber-400 animate-ping"></span>
-            <span id="liveBadgeText">Connecting to Server...</span>
+          <span id="liveBadge" class="bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 text-xs px-2.5 py-0.5 rounded-full flex items-center gap-1.5">
+            <span id="liveDot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            <span id="liveBadgeText">Auto-Sync Active (5 Min)</span>
           </span>
         </div>
         <h1 class="text-xl md:text-2xl font-bold mt-1">Atal Digital Suvidha Kendra — Monitoring Portal</h1>
@@ -83,9 +79,6 @@
       </div>
     </div>
 
-    <!-- Error / Sync Alert Strip -->
-    <div id="syncAlertBanner" class="hidden bg-rose-600 text-white text-xs font-semibold px-4 py-2 text-center"></div>
-
     <!-- Navigation Tabs -->
     <div class="max-w-7xl mx-auto px-4 flex gap-1 border-t border-white/10 pt-2 overflow-x-auto">
       <button onclick="switchTab('overview')" id="tab-overview" class="tab-btn px-4 py-2 text-sm font-semibold rounded-t-lg bg-slate-50 text-indigo-900 whitespace-nowrap">
@@ -95,7 +88,7 @@
         2. District & Block Comparison
       </button>
       <button onclick="switchTab('sarpanch')" id="tab-sarpanch" class="tab-btn px-4 py-2 text-sm font-semibold rounded-t-lg text-blue-100 hover:bg-white/10 flex items-center gap-1.5 whitespace-nowrap">
-        3. Sarpanch Monitoring, Bulk Notice ZIP & Pawati
+        3. Sarpanch Monitoring, Bulk Notice & Pawati
         <span id="inactiveTabCount" class="bg-rose-500 text-white text-[11px] px-1.5 py-0.2 rounded-full">0</span>
       </button>
     </div>
@@ -165,9 +158,9 @@
         <p id="kpiActivePct" class="text-[11px] text-emerald-600 font-semibold mt-1">0% Active Rate</p>
       </div>
       <div class="bg-rose-50 p-4 rounded-xl border border-rose-200 shadow-sm cursor-pointer hover:bg-rose-100/60 transition" onclick="switchTab('sarpanch')">
-        <p class="text-xs font-bold text-rose-700 uppercase">Last 3 Months Inactive</p>
+        <p class="text-xs font-bold text-rose-700 uppercase">Last 3M Inactive</p>
         <h2 id="kpiInactive3M" class="text-2xl font-extrabold text-rose-600 mt-1">0</h2>
-        <p class="text-[11px] text-rose-600 font-semibold mt-1">Bulk Notice ZIP & Pawati →</p>
+        <p class="text-[11px] text-rose-600 font-semibold mt-1">Bulk Notice & Pawati →</p>
       </div>
       <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
         <p class="text-xs font-semibold text-slate-500 uppercase">Total Transactions</p>
@@ -262,7 +255,7 @@
               <span class="bg-emerald-100 text-emerald-800 text-[11px] font-bold px-2 py-0.5 rounded uppercase">Top Performers</span>
               <h3 class="text-base font-bold text-slate-900">Top Transacting VLE List — District-Wise & Block-Wise</h3>
             </div>
-            <p class="text-xs text-slate-500 mt-0.5">Kisi bhi VLE ke naam par click karke unka Monthly Scorecard dekhein</p>
+            <p class="text-xs text-slate-500 mt-0.5">Kisi bhi VLE ke naam par click karke unka 19-Month Scorecard dekhein</p>
           </div>
           <button onclick="downloadTopVlesExcel()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-4 py-2 rounded-lg shadow transition self-start lg:self-auto">
             Download Top VLE List (Excel)
@@ -345,7 +338,7 @@
               <option value="tx_desc">Sort: Transactions (High → Low)</option>
               <option value="active_desc">Sort: Active VLEs (High → Low)</option>
               <option value="inactive_desc">Sort: Inactive VLEs (High → Low)</option>
-              <option value="inact3m_desc">Sort: Last 3 Months Inactive (High → Low)</option>
+              <option value="inact3m_desc">Sort: Last 3M Inactive (High → Low)</option>
               <option value="mou_desc">Sort: MoU Completed (High → Low)</option>
               <option value="gps_desc">Sort: Total GPs (High → Low)</option>
             </select>
@@ -353,8 +346,10 @@
           </div>
         </div>
 
+        <!-- Mobile Card View (Visible on < md screens) -->
         <div id="geoMobileCards" class="md:hidden space-y-3"></div>
 
+        <!-- Desktop Table View (Visible on >= md screens) -->
         <div class="hidden md:block overflow-x-auto">
           <table class="w-full text-left border-collapse text-xs">
             <thead>
@@ -366,7 +361,7 @@
                 <th onclick="toggleGeoSort('active')" class="p-2.5 text-right cursor-pointer hover:bg-slate-200 text-emerald-800">Active VLEs ↕</th>
                 <th onclick="toggleGeoSort('inactive')" class="p-2.5 text-right cursor-pointer hover:bg-slate-200 text-amber-800">Inactive VLEs ↕</th>
                 <th onclick="toggleGeoSort('actPct')" class="p-2.5 text-right cursor-pointer hover:bg-slate-200">Active % ↕</th>
-                <th onclick="toggleGeoSort('inact3m')" id="thLast3MHeader" class="p-2.5 text-right cursor-pointer hover:bg-slate-200 text-rose-700">Last 3 Months Inactive ↕</th>
+                <th onclick="toggleGeoSort('inact3m')" id="thLast3MHeader" class="p-2.5 text-right cursor-pointer hover:bg-slate-200 text-rose-700">Last 3 Month Inactive ↕</th>
                 <th onclick="toggleGeoSort('downloaded')" class="p-2.5 text-right cursor-pointer hover:bg-slate-200">Notice Downloaded ↕</th>
                 <th onclick="toggleGeoSort('pawati')" class="p-2.5 text-right cursor-pointer hover:bg-slate-200 text-emerald-700">Pawati Uploaded ↕</th>
                 <th onclick="toggleGeoSort('tx')" class="p-2.5 text-right cursor-pointer hover:bg-slate-200">Transactions ↕</th>
@@ -379,11 +374,11 @@
       </div>
     </div>
 
-    <!-- TAB 3: SARPANCH MONITORING, STREAK FILTER, BULK NOTICE ZIP & OVERDUE TRACKER -->
+    <!-- TAB 3: SARPANCH MONITORING, STREAK FILTER, BULK NOTICE PDF & OVERDUE TRACKER -->
     <div id="view-sarpanch" class="hidden space-y-5">
       <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <div class="bg-amber-50 border border-amber-200 p-4 rounded-xl">
-          <p class="text-xs font-bold text-amber-800 uppercase">Last 3 Months Inactive GPs</p>
+          <p class="text-xs font-bold text-amber-800 uppercase">Last 3M Inactive GPs</p>
           <h3 id="trackTotalInactive" class="text-2xl font-extrabold text-amber-950 mt-1">0</h3>
           <p class="text-[11px] text-amber-700 mt-0.5">Period: <span id="last3MonthsNames" class="font-semibold">-</span></p>
         </div>
@@ -411,7 +406,7 @@
             <select id="sarpanchFilterType" onchange="renderSarpanchTable()" class="border border-slate-300 bg-white rounded-lg px-3 py-2 text-xs font-bold text-indigo-950">
               <option value="3M_INACTIVE">Last 3-Month Continuous Inactive</option>
               <option value="NEVER_TX">Never Transacted (0 Tx Since Apr'25)</option>
-              <option value="STOPPED_RECENT">Previously Active, Now Stopped (Last 1–2 Months)</option>
+              <option value="STOPPED_RECENT">Previously Active, Now Stopped (Last 1-2M)</option>
               <option value="2M_INACTIVE">Last 2-Month Continuous Inactive</option>
               <option value="1M_INACTIVE">Last 1-Month Inactive (Latest Month 0 Tx)</option>
               <option value="OVERDUE_30">Overdue (>30 Days Notice Sent, No Pawati)</option>
@@ -423,24 +418,16 @@
 
           <div class="flex flex-wrap items-center gap-2">
             <span id="sarpanchResultCount" class="text-xs font-bold text-slate-600">Showing 0 records</span>
-            <button id="bulkZipBtn" onclick="downloadBulkBlockNoticesZip()" class="bg-indigo-800 hover:bg-indigo-900 text-white text-xs font-bold px-3.5 py-2 rounded-lg shadow flex items-center gap-1.5 transition">
-              Download Bulk Block Notices (ZIP Folder)
+            <button onclick="printBulkBlockNotices()" class="bg-indigo-800 hover:bg-indigo-900 text-white text-xs font-bold px-3.5 py-2 rounded-lg shadow flex items-center gap-1.5 transition">
+              Print / Download Bulk Notices (Single PDF)
             </button>
           </div>
         </div>
 
-        <div id="bulkZipProgressBox" class="hidden mb-4 bg-indigo-50 border border-indigo-200 rounded-xl p-3 text-xs">
-          <div class="flex justify-between font-bold text-indigo-950 mb-1">
-            <span id="bulkZipProgressText">Preparing Gram Panchayat folders & PDFs...</span>
-            <span id="bulkZipProgressPct">0%</span>
-          </div>
-          <div class="w-full bg-indigo-200 rounded-full h-2">
-            <div id="bulkZipProgressBar" class="bg-indigo-700 h-2 rounded-full transition-all" style="width: 0%"></div>
-          </div>
-        </div>
-
+        <!-- Mobile Card View for Sarpanch Monitoring (< md screens) -->
         <div id="sarpanchMobileCards" class="md:hidden space-y-3"></div>
 
+        <!-- Desktop Table View (>= md screens) -->
         <div class="hidden md:block overflow-x-auto border border-slate-200 rounded-lg">
           <table class="w-full text-left border-collapse text-xs">
             <thead>
@@ -461,7 +448,7 @@
 
   </main>
 
-  <!-- VLE Monthly Scorecard Modal -->
+  <!-- VLE 19-Month Scorecard Modal (Quick Search Feature #6) -->
   <div id="scorecardModal" class="fixed inset-0 bg-slate-900/70 hidden items-center justify-center p-3 z-50 overflow-y-auto">
     <div class="bg-white rounded-2xl max-w-3xl w-full shadow-2xl border border-slate-300 overflow-hidden my-4">
       <div class="bg-indigo-950 text-white px-5 py-3.5 flex justify-between items-center">
@@ -643,7 +630,7 @@
 
   <script>
     const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzQViqSWtkH7N5TAw4B4ZKJzVrOlpmyAj99X_nLU06lwqD6eJtN6Uv5ZqL22o__7VN1/exec";
-    const IDB_NAME = 'ADSK_FAST_DB_V9';
+    const IDB_NAME = 'ADSK_FAST_DB_V7';
     const IDB_STORE = 'cacheStore';
     const AUTO_SYNC_MS = 5 * 60 * 1000;
     const INR_EXCEL_FORMAT = '[$₹-4009] #,##,##0';
@@ -660,30 +647,6 @@
     let activeTab = 'overview';
     let dirtyTabs = { overview: true, geo: true, sarpanch: true };
     let geoSortState = { key: 'name', dir: 'asc' };
-
-    function setSyncStatus(state, text, alertMsg = '') {
-      const badge = document.getElementById('liveBadge');
-      const dot = document.getElementById('liveDot');
-      const badgeText = document.getElementById('liveBadgeText');
-      const alertBanner = document.getElementById('syncAlertBanner');
-
-      badgeText.textContent = text;
-      if (state === 'LIVE') {
-        badge.className = "bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 text-xs px-2.5 py-0.5 rounded-full flex items-center gap-1.5";
-        dot.className = "w-2 h-2 rounded-full bg-emerald-400";
-        alertBanner.classList.add('hidden');
-      } else if (state === 'SYNCING') {
-        badge.className = "bg-amber-500/20 text-amber-200 border border-amber-400/40 text-xs px-2.5 py-0.5 rounded-full flex items-center gap-1.5";
-        dot.className = "w-2 h-2 rounded-full bg-amber-400 animate-ping";
-      } else {
-        badge.className = "bg-rose-500/25 text-rose-200 border border-rose-400/50 text-xs px-2.5 py-0.5 rounded-full flex items-center gap-1.5";
-        dot.className = "w-2 h-2 rounded-full bg-rose-400";
-        if (alertMsg) {
-          alertBanner.textContent = alertMsg;
-          alertBanner.classList.remove('hidden');
-        }
-      }
-    }
 
     function applyExcelCurrencyFormat(ws, colIndices, startRow = 1) {
       if (!ws || !ws['!ref']) return;
@@ -707,10 +670,6 @@
       if (isNaN(dt.getTime())) return null;
       const diffMs = Date.now() - dt.getTime();
       return Math.max(0, Math.floor(diffMs / (1000 * 60 * 60 * 24)));
-    }
-
-    function sanitizeFolderOrFileName(name) {
-      return String(name || 'GRAM_PANCHAYAT').trim().replace(/[\\/:*?"<>|]/g, '_').replace(/\s+/g, '_');
     }
 
     function saveToIDB(payload) {
@@ -738,98 +697,26 @@
       } catch (e) { cb(null); }
     }
 
-    // Ultra-Fast Dual Sync: Direct Fetch (1s) + JSONP Fallback
-    async function syncDashboardData(forceFresh = false) {
+    function syncDashboardData(forceFresh = false) {
       if (isSyncing) return;
       isSyncing = true;
       const syncIcon = document.getElementById('syncIcon');
       if (syncIcon) syncIcon.classList.add('animate-spin');
-      setSyncStatus('SYNCING', forceFresh ? 'Refreshing Live Sheet...' : 'Fast Syncing...');
 
-      const url = `${SCRIPT_URL}?refresh=${forceFresh ? '1' : '0'}&t=${Date.now()}`;
-
-      try {
-        const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 28000);
-        const resp = await fetch(url, { signal: controller.signal, redirect: 'follow' });
-        clearTimeout(timer);
-
-        if (resp.ok) {
-          const json = await resp.json();
-          if (json && json.status === 'success') {
-            handleGasResponse(json);
-            return;
-          } else if (json && json.status === 'error') {
-            throw new Error(json.message);
-          }
-        }
-      } catch (fetchErr) {
-        // Fallback to JSONP if CORS/Redirect blocks direct fetch
-        loadViaJsonp(forceFresh);
-        return;
-      }
-
-      isSyncing = false;
-      if (syncIcon) syncIcon.classList.remove('animate-spin');
-    }
-
-    function loadViaJsonp(forceFresh) {
       const oldScript = document.getElementById('gas-jsonp-script');
       if (oldScript) oldScript.remove();
 
-      const timeoutId = setTimeout(() => {
-        if (isSyncing) {
-          isSyncing = false;
-          const syncIcon = document.getElementById('syncIcon');
-          if (syncIcon) syncIcon.classList.remove('animate-spin');
-          setSyncStatus(
-            'ERROR',
-            'Sync Timeout / Deployment Check',
-            'Server se response nahi aaya. Apps Script me Deploy → Manage deployments → Edit → New version → Deploy (Anyone) check karein.'
-          );
-        }
-      }, 30000);
-
-      window._jsonpTimer = timeoutId;
       const script = document.createElement('script');
       script.id = 'gas-jsonp-script';
-      script.src = `${SCRIPT_URL}?callback=handleGasResponse&refresh=${forceFresh ? '1' : '0'}&t=${Date.now()}`;
+      script.src = `${SCRIPT_URL}?callback=handleGasResponse&refresh=${forceFresh ? '1' : '0'}`;
 
       script.onerror = () => {
-        clearTimeout(timeoutId);
         isSyncing = false;
-        const syncIcon = document.getElementById('syncIcon');
         if (syncIcon) syncIcon.classList.remove('animate-spin');
-        setSyncStatus(
-          'ERROR',
-          'Connection Blocked',
-          'Apps Script URL load nahi ho paya. Kripya Apps Script me "Who has access: Anyone" ke saath New Version Deploy karein.'
-        );
       };
 
       document.body.appendChild(script);
     }
-
-    window.handleGasResponse = function(json) {
-      if (window._jsonpTimer) clearTimeout(window._jsonpTimer);
-      const syncIcon = document.getElementById('syncIcon');
-      try {
-        if (!json || json.status !== 'success') {
-          throw new Error(json?.message || "Invalid response from Apps Script");
-        }
-        applyJsonPayload(json, false);
-
-        const nowTime = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-        document.getElementById('lastSyncTime').textContent = `Last: ${nowTime}`;
-        setSyncStatus('LIVE', `Live: ${rawData.length.toLocaleString('en-IN')} GPs`);
-      } catch (err) {
-        console.error(err);
-        setSyncStatus('ERROR', 'Script Error', 'Apps Script Error: ' + err.message);
-      } finally {
-        if (syncIcon) syncIcon.classList.remove('animate-spin');
-        isSyncing = false;
-      }
-    };
 
     function cleanMonthLabel(m) {
       const str = String(m || '').trim();
@@ -976,6 +863,25 @@
       }
     }
 
+    window.handleGasResponse = function(json) {
+      const syncIcon = document.getElementById('syncIcon');
+      try {
+        if (!json || json.status !== 'success') throw new Error(json?.message || "Sync Error");
+        applyJsonPayload(json, false);
+
+        const nowTime = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        document.getElementById('lastSyncTime').textContent = `Last: ${nowTime}`;
+        document.getElementById('liveBadgeText').textContent = `Live: ${rawData.length.toLocaleString('en-IN')} GPs`;
+        document.getElementById('liveDot').className = "w-2 h-2 rounded-full bg-emerald-400";
+      } catch (err) {
+        console.error(err);
+      } finally {
+        if (syncIcon) syncIcon.classList.remove('animate-spin');
+        isSyncing = false;
+      }
+    };
+
+    // Feature #6: Global Quick Search & VLE 19-Month Scorecard
     function handleGlobalQuickSearch(e) {
       const q = document.getElementById('globalQuickSearch').value.trim().toLowerCase();
       const dd = document.getElementById('quickSearchDropdown');
@@ -1001,7 +907,7 @@
       if (!matches.length) {
         dd.innerHTML = `<div class="p-3 text-xs text-slate-500">Koi VLE ya Gram Panchayat nahi mili.</div>`;
       } else {
-        dd.innerHTML = matches.map(r => `
+        dd.innerHTML = matches.map((r, i) => `
           <div onclick="openVleScorecard('${r.gpCode.replace(/'/g, "\\'")}', '${r.cscId.replace(/'/g, "\\'")}')"
                class="p-2.5 hover:bg-indigo-50 cursor-pointer flex justify-between items-center text-xs">
             <div>
@@ -1086,7 +992,7 @@
     function updateDynamic3MonthHeaders() {
       const formatted3M = getLast3MonthsFormatted();
       document.getElementById('last3MonthsNames').textContent = formatted3M;
-      document.getElementById('thLast3MHeader').textContent = `Last 3 Months (${formatted3M}) Inactive ↕`;
+      document.getElementById('thLast3MHeader').textContent = `Last 3 Month (${formatted3M}) Inactive ↕`;
     }
 
     function populateDropdowns() {
@@ -1531,7 +1437,6 @@
     }
 
     function renderTrendChart() {
-      if (typeof Chart === 'undefined') return;
       const labels = availableMonths;
       const txSeries = new Array(labels.length).fill(0);
       const activeSeries = new Array(labels.length).fill(0);
@@ -1628,7 +1533,7 @@
       const titleMap = {
         'ALL': 'All Mapped Gram Panchayats', 'MOU': 'MoU Completed Gram Panchayats',
         'ACTIVE': `Active VLEs (${selectedMonth})`, 'INACTIVE': `Inactive VLEs (${selectedMonth})`,
-        '3M_INACTIVE': `Last 3 Months (${formatted3M}) Inactive VLEs`,
+        '3M_INACTIVE': `Last 3 Month (${formatted3M}) Inactive VLEs`,
         'DOWNLOADED': 'Notice Downloaded GPs', 'PAWATI': 'Seal & Sign Pawati Uploaded GPs'
       };
 
@@ -1735,6 +1640,7 @@
           return dir === 'asc' ? a[key] - b[key] : b[key] - a[key];
         });
 
+      // Desktop Rows
       document.getElementById('geoTableBody').innerHTML = rows.map((item, idx) => {
         const safeName = item.name.replace(/'/g, "\\'");
         return `
@@ -1754,6 +1660,7 @@
           </tr>`;
       }).join('');
 
+      // Feature #6: Mobile KPI Cards for District/Block
       document.getElementById('geoMobileCards').innerHTML = rows.map((item, idx) => {
         const safeName = item.name.replace(/'/g, "\\'");
         return `
@@ -1765,7 +1672,7 @@
             <div class="grid grid-cols-3 gap-2 text-center">
               <div class="bg-white p-2 rounded border border-slate-200"><span class="text-[10px] text-slate-400 block">GPs / MoU</span><strong>${item.gps} / ${item.mou}</strong></div>
               <div class="bg-white p-2 rounded border border-slate-200"><span class="text-[10px] text-emerald-600 block">Active</span><strong class="text-emerald-700">${item.active}</strong></div>
-              <div class="bg-white p-2 rounded border border-slate-200"><span class="text-[10px] text-rose-600 block">3 Months Inact</span><strong class="text-rose-700">${item.inact3m}</strong></div>
+              <div class="bg-white p-2 rounded border border-slate-200"><span class="text-[10px] text-rose-600 block">3M Inact</span><strong class="text-rose-700">${item.inact3m}</strong></div>
             </div>
             <div class="flex justify-between items-center pt-1 text-[11px]">
               <span>Tx: <strong>${item.tx.toLocaleString('en-IN')}</strong> | Amt: <strong>₹${Math.round(item.amt).toLocaleString('en-IN')}</strong></span>
@@ -1811,6 +1718,7 @@
             ${m.month}: ${m.tx}
           </span>`).join('') + `</div>`;
 
+        // Feature #5: Aging & Overdue Badge
         let agingBadge = '';
         if (r.noticeDownloaded && !r.pawatiUploaded && r.noticeDaysAgo !== null) {
           if (r.noticeDaysAgo >= 30) {
@@ -1818,7 +1726,7 @@
           } else if (r.noticeDaysAgo >= 15) {
             agingBadge = `<span class="inline-block mt-0.5 bg-amber-500 text-white px-1.5 py-0.5 rounded text-[9px] font-bold">${r.noticeDaysAgo} Days Pending</span>`;
           } else {
-            agingBadge = `<span class="inline-block mt-0.5 bg-slate-200 text-slate-700 px-1.5 py-0.5 rounded text-[9px] font-semibold">${r.noticeDaysAgo} Days ago</span>`;
+            agingBadge = `<span class="inline-block mt-0.5 bg-slate-200 text-slate-700 px-1.5 py-0.5 rounded text-[9px] font-semibold">${r.noticeDaysAgo}d ago</span>`;
           }
         }
 
@@ -1853,6 +1761,7 @@
             </td>
           </tr>`;
 
+        // Feature #6: Mobile Card View for Sarpanch Monitoring
         mobileArr[i] = `
           <div class="border border-slate-200 rounded-xl p-3.5 bg-slate-50/60 space-y-2.5 text-xs">
             <div class="flex justify-between items-start">
@@ -1892,188 +1801,126 @@
       const deadlineDateStr = formatDateDDMMYYYY(deadlineDate);
 
       return `
-        <div class="hindi-doc text-black" style="padding: 12mm 14mm; font-family: 'Noto Sans Devanagari', sans-serif; font-size: 13px; line-height: 1.55; background: #ffffff; width: 210mm; box-sizing: border-box;">
-          <div style="text-align: center; border-bottom: 2px solid #000; padding-bottom: 6px; margin-bottom: 10px;">
-            <h2 style="font-size: 17px; font-weight: 700; margin: 0;">कार्यालय ग्राम पंचायत <span style="text-decoration: underline;">${r.gp || '................'}</span></h2>
-            <p style="font-size: 13.5px; font-weight: 600; margin: 3px 0 0;">
-              विकासखंड: <strong>${r.block || '................'}</strong>, &nbsp;&nbsp;
-              जिला: <strong>${r.district || '................'}</strong> (छ.ग.)
+        <div class="single-notice-page hindi-doc text-black">
+          <div class="text-center border-b-2 border-black pb-2 mb-2.5">
+            <h2 class="text-lg font-bold tracking-wide">कार्यालय ग्राम पंचायत <span class="underline decoration-dotted">${r.gp || '................'}</span></h2>
+            <p class="text-[14px] font-semibold">
+              विकासखंड: <span class="font-bold">${r.block || '................'}</span>, &nbsp;&nbsp;
+              जिला: <span class="font-bold">${r.district || '................'}</span> (छ.ग.)
             </p>
           </div>
 
-          <div style="display: flex; justify-content: space-between; font-size: 12.5px; font-weight: 600; margin-bottom: 12px;">
-            <div>पत्र क्रमांक: ADSK/${r.gpCode || '....'}/ग्रा.पं./2026</div>
-            <div>दिनांक: <strong>${noticeDateStr}</strong></div>
+          <div class="flex justify-between items-center text-[13px] font-semibold mb-3.5">
+            <div>पत्र क्रमांक: <span>ADSK/${r.gpCode || '....'}/ग्रा.पं./2026</span></div>
+            <div>दिनांक: <span class="font-bold">${noticeDateStr}</span></div>
           </div>
 
-          <div style="margin-bottom: 10px; font-size: 13px; line-height: 1.45;">
-            <p style="font-weight: 700; margin: 0;">प्रति,</p>
-            <div style="padding-left: 28px;">
-              <p style="margin: 2px 0;">श्री/श्रीमती <strong>${r.vleName || '................'}</strong></p>
-              <p style="margin: 2px 0;">ग्राम स्तरीय उद्यमी (VLE) | CSC ID: <strong style="font-family: monospace;">${r.cscId || '................'}</strong></p>
-              <p style="margin: 2px 0;">पता: ग्राम पंचायत - <strong>${r.gp || '................'}</strong>, विकासखंड - ${r.block || '................'}</p>
+          <div class="mb-3 text-[13.5px] leading-[1.5]">
+            <p class="font-bold">प्रति,</p>
+            <div class="pl-8">
+              <p>श्री/श्रीमती <span class="font-bold">${r.vleName || '................'}</span></p>
+              <p>ग्राम स्तरीय उद्यमी (VLE) | CSC ID: <span class="font-bold font-mono">${r.cscId || '................'}</span></p>
+              <p>पता: ग्राम पंचायत - <span class="font-semibold">${r.gp || '................'}</span>, विकासखंड - <span>${r.block || '................'}</span></p>
             </div>
           </div>
 
-          <div style="margin-bottom: 10px; font-size: 13px;">
-            <p style="font-weight: 700; margin: 0 0 3px;">विषय: अटल पंचायत डिजिटल सुविधा केंद्र के संचालन हेतु निष्पादित समझौता ज्ञापन (MoU) को समाप्त करने बाबत।</p>
-            <p style="margin: 0;"><strong>संदर्भ:</strong> ग्राम पंचायत एवं आपके मध्य निष्पादित समझौता ज्ञापन (MoU)।</p>
+          <div class="mb-3 space-y-1 text-[13.5px]">
+            <p class="font-bold">विषय: अटल पंचायत डिजिटल सुविधा केंद्र के संचालन हेतु निष्पादित समझौता ज्ञापन (MoU) को समाप्त करने बाबत।</p>
+            <p><span class="font-bold">संदर्भ:</span> ग्राम पंचायत एवं आपके मध्य निष्पादित समझौता ज्ञापन (MoU)।</p>
           </div>
 
-          <div style="text-align: justify; font-size: 13px;">
-            <p style="font-weight: 600; margin: 0 0 6px;">महोदय/महोदया,</p>
-            <p style="text-indent: 28px; margin: 0 0 8px;">
-              उपरोक्त विषयांतर्गत लेख है कि ग्राम पंचायत <strong>${r.gp || '................'}</strong> में ग्रामीणों को बैंकिंग एवं विभिन्न डिजिटल शासकीय सेवाएँ उपलब्ध कराने हेतु आपके साथ 'अटल पंचायत डिजिटल सुविधा केंद्र' के संचालन हेतु समझौता ज्ञापन (MoU) निष्पादित किया गया था।
+          <div class="space-y-2.5 text-justify text-[13.5px]">
+            <p class="font-semibold">महोदय/महोदया,</p>
+            <p class="indent-8">
+              उपरोक्त विषयांतर्गत लेख है कि ग्राम पंचायत <span class="font-bold">${r.gp || '................'}</span> में ग्रामीणों को बैंकिंग एवं विभिन्न डिजिटल शासकीय सेवाएँ उपलब्ध कराने हेतु आपके साथ 'अटल पंचायत डिजिटल सुविधा केंद्र' के संचालन हेतु समझौता ज्ञापन (MoU) निष्पादित किया गया था।
             </p>
-            <p style="text-indent: 28px; margin: 0 0 8px;">
+            <p class="indent-8">
               उक्त समझौता ज्ञापन के पालन में यह पाया गया है कि आपके द्वारा ग्राम पंचायत कार्यालय में CSC की DigiPay एवं अन्य बैंकिंग सेवाएँ (नकद आहरण, जमा, फंड ट्रांसफर आदि) नियमित रूप से प्रदान नहीं की जा रही हैं, जिससे ग्रामीणों को भारी असुविधा का सामना करना पड़ रहा है। आपका यह कृत्य निष्पादित समझौता ज्ञापन (MoU) की शर्तों (विशेषकर कंडिका 2, 4, 10 एवं 11) का स्पष्ट उल्लंघन एवं निर्धारित दायित्वों के प्रति गंभीर लापरवाही है।
             </p>
-            <p style="text-indent: 28px; margin: 0 0 8px;">
-              अतः समझौता ज्ञापन (MoU) की कंडिका 10 (दंड और अनुशासनात्मक कार्रवाई) एवं कंडिका 11 (शर्तें और उल्लंघन) में निहित प्रावधानों के तहत आपको आगामी 30 दिवस दिनांक <strong style="text-decoration: underline;">${deadlineDateStr}</strong> तक उक्त बैंकिंग एवं नकद आहरण सेवाएं प्रदान करने हेतु निर्देशित किया जाता है। उक्त सेवाएं प्रदान न कर पाने की स्थिति में ग्राम पंचायत द्वारा आपके साथ निष्पादित उक्त समझौता ज्ञापन (MoU) को समाप्त किया जाएगा।
+            <p class="indent-8">
+              अतः समझौता ज्ञापन (MoU) की कंडिका 10 (दंड और अनुशासनात्मक कार्रवाई) एवं कंडिका 11 (शर्तें और उल्लंघन) में निहित प्रावधानों के तहत आपको आगामी 30 दिवस दिनांक <span class="font-bold underline">${deadlineDateStr}</span> तक उक्त बैंकिंग एवं नकद आहरण सेवाएं प्रदान करने हेतु निर्देशित किया जाता है। उक्त सेवाएं प्रदान न कर पाने की स्थिति में ग्राम पंचायत द्वारा आपके साथ निष्पादित उक्त समझौता ज्ञापन (MoU) को समाप्त किया जाएगा।
             </p>
-            <p style="text-indent: 28px; margin: 0;">कृपया आदेश का तत्काल पालन सुनिश्चित करें।</p>
+            <p class="indent-8">कृपया आदेश का तत्काल पालन सुनिश्चित करें।</p>
           </div>
 
-          <div style="margin-top: 22px; display: flex; justify-content: flex-end;">
-            <div style="text-align: center; min-width: 220px; line-height: 1.4;">
-              <p style="font-weight: 700; margin: 0 0 28px;">भवदीय,</p>
-              <p style="font-weight: 600; margin: 0;">(हस्ताक्षर एवं सील)</p>
-              <p style="font-weight: 700; font-size: 13.5px; margin: 2px 0;">सरपंच</p>
-              <p style="margin: 2px 0;">ग्राम पंचायत: <strong>${r.gp || '................'}</strong></p>
-              <p style="margin: 2px 0;">विकासखंड: <strong>${r.block || '................'}</strong> &nbsp;&nbsp; जिला: <strong>${r.district || '................'}</strong></p>
+          <div class="mt-6 flex justify-end">
+            <div class="text-center min-w-[230px] leading-[1.45]">
+              <p class="font-bold mb-8">भवदीय,</p>
+              <p class="font-semibold">(हस्ताक्षर एवं सील)</p>
+              <p class="font-bold text-[14px]">सरपंच</p>
+              <p>ग्राम पंचायत: <span class="font-bold">${r.gp || '................'}</span></p>
+              <p>विकासखंड: <span class="font-semibold">${r.block || '................'}</span> &nbsp;&nbsp; जिला: <span class="font-semibold">${r.district || '................'}</span></p>
             </div>
           </div>
 
-          <div style="margin-top: 14px; padding-top: 8px; border-top: 1px solid #64748b; font-size: 12px; line-height: 1.4;">
-            <p style="font-weight: 700; margin: 0 0 3px;">प्रतिलिपि (सूचनार्थ एवं आवश्यक कार्यवाही हेतु):</p>
-            <ol style="padding-left: 18px; margin: 0;">
-              <li>मुख्य कार्यपालन अधिकारी (CEO), जनपद पंचायत <strong>${r.block || '................'}</strong>।</li>
-              <li>सीएससी जिला प्रबंधक (District Manager), जिला <strong>${r.district || '................'}</strong> आवश्यक कार्यवाही हेतु।</li>
-              <li>सचिव, ग्राम पंचायत <strong>${r.gp || '................'}</strong>।</li>
+          <div class="mt-4 pt-2 border-t border-slate-400 text-[12.5px] leading-[1.45]">
+            <p class="font-bold mb-0.5">प्रतिलिपि (सूचनार्थ एवं आवश्यक कार्यवाही हेतु):</p>
+            <ol class="list-decimal pl-5 space-y-0.5">
+              <li>मुख्य कार्यपालन अधिकारी (CEO), जनपद पंचायत <span class="font-semibold">${r.block || '................'}</span>।</li>
+              <li>सीएससी जिला प्रबंधक (District Manager), जिला <span class="font-semibold">${r.district || '................'}</span> आवश्यक कार्यवाही हेतु।</li>
+              <li>सचिव, ग्राम पंचायत <span class="font-bold">${r.gp || '................'}</span>।</li>
             </ol>
           </div>
 
-          <div style="margin-top: 14px; padding-top: 8px; border-top: 2px dashed #000; font-size: 12px;">
-            <p style="font-weight: 700; text-align: center; text-decoration: underline; margin: 0 0 6px;">पावती</p>
-            <div style="display: flex; justify-content: space-between; font-weight: 600;">
-              <div>व्हीएलई नाम: <strong>${r.vleName || '................'}</strong></div>
-              <div>व्हीएलई का हस्ताक्षर: ..................</div>
-              <div>दिनांक: ....../....../2026</div>
+          <div class="mt-4 pt-2 border-t-2 border-dashed border-black text-[12.5px]">
+            <p class="font-bold text-center underline mb-1.5">पावती</p>
+            <div class="grid grid-cols-3 gap-3 pt-1 font-semibold">
+              <div>व्हीएलई नाम: <span class="font-bold">${r.vleName || '................'}</span></div>
+              <div class="text-center">व्हीएलई का हस्ताक्षर: ..................</div>
+              <div class="text-right">दिनांक: ....../....../2026</div>
             </div>
           </div>
         </div>`;
     }
 
-    async function downloadBulkBlockNoticesZip() {
+    // Feature #3: Bulk Block / Filtered Notices in Single Multi-Page PDF
+    function printBulkBlockNotices() {
       if (!sarpanchCurrentList.length) {
-        alert("Bulk ZIP generate karne ke liye kam se kam 1 Gram Panchayat filter me honi chahiye.");
+        alert("Bulk Notice generate karne ke liye kam se kam 1 Gram Panchayat filter me honi chahiye.");
         return;
       }
 
-      if (typeof JSZip === 'undefined' || typeof html2pdf === 'undefined') {
-        alert("ZIP / PDF library load ho rahi hai, kripya 2 second baad dubara prayas karein.");
-        return;
-      }
-
-      const maxBulk = Math.min(sarpanchCurrentList.length, 40);
-      if (sarpanchCurrentList.length > 40) {
-        if (!confirm(`Filter me ${sarpanchCurrentList.length} Gram Panchayats hain. Browser me tezi se ZIP banane ke liye pehle 40 Gram Panchayats ke alag-alag folders aur PDF taiyar kiye jayenge. Kya aap aage badhna chahte hain?`)) {
+      const maxBulk = Math.min(sarpanchCurrentList.length, 50);
+      if (sarpanchCurrentList.length > 50) {
+        if (!confirm(`Filter me ${sarpanchCurrentList.length} GPs hain. Browser performance ke liye pehle 50 Gram Panchayats ka ek saath Bulk Notice PDF banaya jayega. Kya aap aage badhna chahte hain?`)) {
           return;
         }
       }
 
       const targetList = sarpanchCurrentList.slice(0, maxBulk);
-      const btn = document.getElementById('bulkZipBtn');
-      const progBox = document.getElementById('bulkZipProgressBox');
-      const progText = document.getElementById('bulkZipProgressText');
-      const progPct = document.getElementById('bulkZipProgressPct');
-      const progBar = document.getElementById('bulkZipProgressBar');
-
-      btn.disabled = true;
-      btn.textContent = "Generating ZIP...";
-      progBox.classList.remove('hidden');
-
-      const zip = new JSZip();
       const today = new Date();
-      const folderNameCount = {};
+      const allNoticesHtml = targetList.map(r => buildNoticeHtmlForRecord(r, today)).join('');
 
-      const renderHolder = document.createElement('div');
-      renderHolder.style.position = 'fixed';
-      renderHolder.style.left = '-9999px';
-      renderHolder.style.top = '0';
-      document.body.appendChild(renderHolder);
-
-      try {
-        for (let i = 0; i < targetList.length; i++) {
-          const r = targetList[i];
-          const pct = Math.round(((i + 1) / targetList.length) * 100);
-          progText.textContent = `Creating Folder & PDF (${i + 1}/${targetList.length}): ${r.gp} (${r.gpCode})`;
-          progPct.textContent = `${pct}%`;
-          progBar.style.width = `${pct}%`;
-
-          let baseGpName = sanitizeFolderOrFileName(r.gp || `GP_${r.gpCode}`);
-          if (folderNameCount[baseGpName]) {
-            folderNameCount[baseGpName]++;
-            baseGpName = `${baseGpName}_${sanitizeFolderOrFileName(r.gpCode)}`;
-          } else {
-            folderNameCount[baseGpName] = 1;
-          }
-
-          renderHolder.innerHTML = buildNoticeHtmlForRecord(r, today);
-          const element = renderHolder.firstElementChild;
-
-          const pdfBlob = await html2pdf()
-            .set({
-              margin: 0,
-              filename: `${baseGpName}.pdf`,
-              image: { type: 'jpeg', quality: 0.96 },
-              html2canvas: { scale: 2, useCORS: true, logging: false },
-              jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+      // Log downloads in background
+      targetList.forEach(r => {
+        if (!r.noticeDownloaded) {
+          fetch(SCRIPT_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+              action: 'LOG_DOWNLOAD', district: r.district, block: r.block,
+              gp: r.gp, gpCode: r.gpCode, cscId: r.cscId, vleName: r.vleName
             })
-            .from(element)
-            .outputPdf('blob');
-
-          const gpFolder = zip.folder(baseGpName);
-          gpFolder.file(`${baseGpName}.pdf`, pdfBlob);
-
-          if (!r.noticeDownloaded) {
-            fetch(SCRIPT_URL, {
-              method: 'POST',
-              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-              body: JSON.stringify({
-                action: 'LOG_DOWNLOAD', district: r.district, block: r.block,
-                gp: r.gp, gpCode: r.gpCode, cscId: r.cscId, vleName: r.vleName
-              })
-            }).catch(() => {});
-            r.noticeDownloaded = true;
-            r.downloadTime = today.toLocaleString('en-IN');
-            r.noticeDaysAgo = 0;
-          }
+          }).catch(() => {});
+          r.noticeDownloaded = true;
+          r.downloadTime = today.toLocaleString('en-IN');
+          r.noticeDaysAgo = 0;
         }
+      });
 
-        progText.textContent = "Compressing ZIP archive...";
-        const zipBlob = await zip.generateAsync({ type: 'blob' });
+      updateKPIs(document.getElementById('filterMonth').value);
+      dirtyTabs.geo = true;
+      renderSarpanchTable();
 
-        const distVal = document.getElementById('filterDistrict').value;
-        const blockVal = document.getElementById('filterBlock').value;
-        const areaTag = blockVal !== 'ALL' ? sanitizeFolderOrFileName(blockVal) : (distVal !== 'ALL' ? sanitizeFolderOrFileName(distVal) : 'Chhattisgarh');
+      document.getElementById('dynamicPageStyle').innerHTML = `@page { size: A4 portrait; margin: 0; }`;
+      const printWrapper = document.getElementById('dedicatedPrintWrapper');
+      printWrapper.className = 'hidden notice-print';
+      printWrapper.innerHTML = allNoticesHtml;
 
-        const dlLink = document.createElement('a');
-        dlLink.href = URL.createObjectURL(zipBlob);
-        dlLink.download = `ADSK_Bulk_Notices_${areaTag}_${today.toISOString().slice(0, 10)}.zip`;
-        dlLink.click();
-
-        updateKPIs(document.getElementById('filterMonth').value);
-        dirtyTabs.geo = true;
-        renderSarpanchTable();
-      } catch (err) {
-        alert("Bulk ZIP generation error: " + err.message);
-      } finally {
-        document.body.removeChild(renderHolder);
-        btn.disabled = false;
-        btn.textContent = "Download Bulk Block Notices (ZIP Folder)";
-        setTimeout(() => progBox.classList.add('hidden'), 1500);
-      }
+      setTimeout(() => {
+        window.print();
+        setTimeout(() => { printWrapper.innerHTML = ''; }, 500);
+      }, 150);
     }
 
     function refreshNoticeDates() {
@@ -2275,14 +2122,13 @@
       XLSX.writeFile(wb, `ADSK_Monitoring_Report_${new Date().toISOString().slice(0, 10)}.xlsx`);
     }
 
-    // 0ms Instant Boot from IndexedDB + Fast Server Cache (refresh=0)
     (function bootPortal() {
       loadFromIDB((cachedJson) => {
         if (cachedJson) {
           applyJsonPayload(cachedJson, true);
-          setSyncStatus('LIVE', `Cached: ${rawData.length.toLocaleString('en-IN')} GPs (Syncing...)`);
+          document.getElementById('liveBadgeText').textContent = `Cached: ${rawData.length.toLocaleString('en-IN')} GPs (Auto-Sync 5m)`;
         }
-        syncDashboardData(false);
+        syncDashboardData(true);
       });
 
       setInterval(() => syncDashboardData(false), AUTO_SYNC_MS);
