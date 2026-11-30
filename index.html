@@ -548,7 +548,7 @@
 
   <script>
     const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzQViqSWtkH7N5TAw4B4ZKJzVrOlpmyAj99X_nLU06lwqD6eJtN6Uv5ZqL22o__7VN1/exec";
-    const IDB_NAME = 'ADSK_FAST_DB_V3';
+    const IDB_NAME = 'ADSK_FAST_DB_V4';
     const IDB_STORE = 'cacheStore';
     const AUTO_SYNC_MS = 5 * 60 * 1000;
 
@@ -611,35 +611,39 @@
       document.body.appendChild(script);
     }
 
-    function formatRawSheetMonth(m) {
+    function cleanMonthLabel(m) {
       const str = String(m || '').trim();
       const dateMatch = str.match(/^[A-Za-z]{3}\s+([A-Za-z]{3})\s+\d{1,2}\s+(\d{4})/);
       if (dateMatch) {
-        return `${dateMatch[1]}'${dateMatch[2].slice(-2)}`;
+        return `${dateMatch[1].toUpperCase()}'${dateMatch[2].slice(-2)}`;
+      }
+      const parenMatch = str.match(/\(([^)]+)\)/);
+      if (parenMatch && parenMatch[1]) {
+        return parenMatch[1].trim();
       }
       return str;
     }
 
     function isValidMonthLabel(m) {
       const upper = String(m || '').trim().toUpperCase();
-      return upper && !upper.includes('TOTAL') && !upper.includes('CUMULATIVE') && !upper.includes('CUMM');
+      return upper && !upper.includes('CUMULATIVE') && !upper.includes('CUMM');
     }
 
-    // Month sequence count: May'25 = 1, Jun'25 = 2, Jul'25 = 3, etc.
+    // Month sequence count: APR'25 = 1, MAY'25 = 2, JUN'25 = 3, etc.
     function getMonthSequenceCount(monthLabel) {
       const mList = availableMonths;
       if (!mList.length) return 1;
 
       if (monthLabel === 'CUMULATIVE') {
         const lastMonth = mList[mList.length - 1];
-        return computeSequenceFromMay25(lastMonth, mList.length);
+        return computeSequenceFromStartMonth(lastMonth, mList.length);
       }
 
       const idx = mList.indexOf(monthLabel);
-      return computeSequenceFromMay25(monthLabel, idx >= 0 ? idx + 1 : 1);
+      return computeSequenceFromStartMonth(monthLabel, idx >= 0 ? idx + 1 : 1);
     }
 
-    function computeSequenceFromMay25(label, fallbackCount) {
+    function computeSequenceFromStartMonth(label, fallbackCount) {
       const monthNames = {
         JAN: 0, FEB: 1, MAR: 2, APR: 3, MAY: 4, JUN: 5,
         JUL: 6, AUG: 7, SEP: 8, OCT: 9, NOV: 10, DEC: 11
@@ -650,7 +654,9 @@
         const mIdx = monthNames[match[1]];
         let yr = parseInt(match[2], 10);
         if (yr < 100) yr += 2000;
-        const diff = (yr * 12 + mIdx) - (2025 * 12 + 4) + 1;
+        // Start month APR 2025 -> (2025 * 12 + 3) = Sequence 1
+        const startMonIdx = availableMonths.length && availableMonths[0].toUpperCase().startsWith('MAY') ? 4 : 3;
+        const diff = (yr * 12 + mIdx) - (2025 * 12 + startMonIdx) + 1;
         if (diff >= 1) return diff;
       }
       return Math.max(1, fallbackCount);
@@ -662,7 +668,7 @@
       availableMonths = [];
 
       rawMonths.forEach((m, idx) => {
-        const cleanLabel = formatRawSheetMonth(m);
+        const cleanLabel = cleanMonthLabel(m);
         if (isValidMonthLabel(cleanLabel)) {
           availableMonths.push(cleanLabel);
           validMonthIndices.push(idx);
@@ -807,7 +813,7 @@
         monthSel.innerHTML += `<option value="${m}">${m} (Month #${seq})</option>`;
       });
 
-      // Top Transacting VLE Period Dropdown (Cumulative + All Months + Specific Months)
+      // Top Transacting VLE Period Dropdown
       const topPeriodSel = document.getElementById('topVlePeriod');
       topPeriodSel.innerHTML = `
         <option value="CUMULATIVE">Cumulative Basis (All Months Total)</option>
