@@ -95,6 +95,10 @@
         3. Sarpanch Monitoring, Notice PDF & Pawati Upload
         <span id="inactiveTabCount" class="bg-rose-500 text-white text-[11px] px-1.5 py-0.2 rounded-full">0</span>
       </button>
+      <button onclick="switchTab('matm')" id="tab-matm" class="tab-btn px-4 py-2 text-sm font-semibold rounded-t-lg text-blue-100 hover:bg-white/10 flex items-center gap-1.5 whitespace-nowrap">
+        4. Micro ATM Order Report
+        <span id="matmTabCount" class="bg-amber-400 text-slate-950 font-extrabold text-[11px] px-1.5 py-0.2 rounded-full">0</span>
+      </button>
     </div>
   </header>
 
@@ -143,7 +147,7 @@
   <main class="max-w-7xl mx-auto px-4 py-5">
 
     <!-- KPI Summary Row -->
-    <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 mb-6">
+    <div id="mainKpiRow" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 mb-6">
       <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
         <p class="text-xs font-semibold text-slate-500 uppercase">Total Mapped GPs</p>
         <h2 id="kpiTotalGPs" class="text-2xl font-extrabold text-slate-900 mt-1">0</h2>
@@ -442,6 +446,93 @@
       </div>
     </div>
 
+    <!-- TAB 4: MICRO ATM ORDER REPORT (Column J: MICRO ATM ORDER STATUS) -->
+    <div id="view-matm" class="hidden space-y-5">
+
+      <!-- Micro ATM Summary KPI Cards -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div class="bg-indigo-50 border border-indigo-200 p-4 rounded-xl cursor-pointer hover:bg-indigo-100/70 transition" onclick="document.getElementById('matmStatusFilter').value='ALL'; renderMicroAtmTab();">
+          <p class="text-xs font-bold text-indigo-800 uppercase">Total Micro ATM Records</p>
+          <h3 id="matmKpiTotal" class="text-2xl font-extrabold text-indigo-950 mt-1">0</h3>
+          <p class="text-[11px] text-indigo-700 mt-0.5">From "MICRO ATM ORDER REPORT"</p>
+        </div>
+        <div class="bg-emerald-50 border border-emerald-200 p-4 rounded-xl cursor-pointer hover:bg-emerald-100/70 transition" onclick="setMatmQuickStatusFilter('ORDERED')">
+          <p class="text-xs font-bold text-emerald-800 uppercase">Ordered / Completed / Deployed</p>
+          <h3 id="matmKpiOrdered" class="text-2xl font-extrabold text-emerald-800 mt-1">0</h3>
+          <p id="matmKpiOrderedPct" class="text-[11px] text-emerald-700 font-semibold mt-0.5">0% Completed</p>
+        </div>
+        <div class="bg-amber-50 border border-amber-200 p-4 rounded-xl cursor-pointer hover:bg-amber-100/70 transition" onclick="setMatmQuickStatusFilter('PENDING')">
+          <p class="text-xs font-bold text-amber-800 uppercase">Pending / Not Ordered</p>
+          <h3 id="matmKpiPending" class="text-2xl font-extrabold text-amber-900 mt-1">0</h3>
+          <p id="matmKpiPendingPct" class="text-[11px] text-amber-700 font-semibold mt-0.5">0% Pending</p>
+        </div>
+        <div class="bg-slate-100 border border-slate-300 p-4 rounded-xl">
+          <p class="text-xs font-bold text-slate-700 uppercase">Other / In-Process Status</p>
+          <h3 id="matmKpiOther" class="text-2xl font-extrabold text-slate-900 mt-1">0</h3>
+          <p class="text-[11px] text-slate-500 mt-0.5">Click any status below to filter</p>
+        </div>
+      </div>
+
+      <!-- Status Breakdown Pills (Exact Column J Values) -->
+      <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+          <h4 class="text-xs font-extrabold text-slate-700 uppercase">Micro ATM Order Status Breakdown (Column J)</h4>
+          <button onclick="exportMicroAtmExcel()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3.5 py-1.5 rounded-lg shadow transition">
+            Download Micro ATM Report (Excel)
+          </button>
+        </div>
+        <div id="matmStatusPills" class="flex flex-wrap gap-2"></div>
+      </div>
+
+      <!-- District / Block Wise Micro ATM Order Summary Table -->
+      <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3">
+          <div>
+            <h3 id="matmSummaryTitle" class="text-base font-bold text-slate-900">District-Wise Micro ATM Order Status Summary</h3>
+            <p class="text-xs text-slate-500">Column J ("MICRO ATM ORDER STATUS") ke anusaar District/Block-wise sankhya</p>
+          </div>
+        </div>
+        <div class="overflow-x-auto border border-slate-200 rounded-lg max-h-96">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead id="matmSummaryHead" class="sticky top-0 bg-indigo-950 text-white uppercase"></thead>
+            <tbody id="matmSummaryBody" class="divide-y divide-slate-200"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Detailed VLE-Wise Micro ATM Order List -->
+      <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 mb-4">
+          <input type="text" id="matmSearchInput" onkeyup="renderMicroAtmDetailList()" placeholder="Search District, Block, GP, CSC ID, VLE Name..." class="border border-slate-300 rounded-lg px-3 py-2 text-sm w-full md:w-80" />
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="matmStatusFilter" onchange="renderMicroAtmDetailList()" class="border border-slate-300 bg-white rounded-lg px-3 py-2 text-xs font-semibold text-indigo-950">
+              <option value="ALL">All Micro ATM Order Status (Col J)</option>
+            </select>
+            <span id="matmDetailCount" class="text-xs font-bold text-slate-600">Showing 0 records</span>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto border border-slate-200 rounded-lg max-h-[28rem]">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead class="sticky top-0 bg-slate-100 text-slate-700 border-b border-slate-300 uppercase">
+              <tr>
+                <th class="p-2.5">#</th>
+                <th class="p-2.5">District</th>
+                <th class="p-2.5">Block</th>
+                <th class="p-2.5">Gram Panchayat (Code)</th>
+                <th class="p-2.5">CSC ID</th>
+                <th class="p-2.5">VLE Name</th>
+                <th class="p-2.5">Micro ATM Order Status (Col J)</th>
+                <th class="p-2.5">Remarks / Details</th>
+              </tr>
+            </thead>
+            <tbody id="matmDetailBody" class="divide-y divide-slate-200"></tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+
   </main>
 
   <!-- VLE Monthly Scorecard Modal -->
@@ -626,13 +717,15 @@
 
   <script>
     const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzQViqSWtkH7N5TAw4B4ZKJzVrOlpmyAj99X_nLU06lwqD6eJtN6Uv5ZqL22o__7VN1/exec";
-    const IDB_NAME = 'ADSK_FAST_DB_V8';
+    const IDB_NAME = 'ADSK_FAST_DB_V9';
     const IDB_STORE = 'cacheStore';
     const AUTO_SYNC_MS = 5 * 60 * 1000;
     const INR_EXCEL_FORMAT = '[$₹-4009] #,##,##0';
 
     let rawData = [];
     let filteredData = [];
+    let microAtmRaw = [];
+    let microAtmFiltered = [];
     let sarpanchCurrentList = [];
     let availableMonths = [];
     let trackingMap = {};
@@ -641,7 +734,7 @@
     let isSyncing = false;
     let activeRecord = null;
     let activeTab = 'overview';
-    let dirtyTabs = { overview: true, geo: true, sarpanch: true };
+    let dirtyTabs = { overview: true, geo: true, sarpanch: true, matm: true };
     let geoSortState = { key: 'name', dir: 'asc' };
 
     function setSyncStatus(state, text, alertMsg = '') {
@@ -717,7 +810,6 @@
       } catch (e) { cb(null); }
     }
 
-    // Direct Instant JSONP Sync (No CORS preflight / fetch delay)
     function syncDashboardData(forceFresh = false) {
       if (isSyncing) return;
       isSyncing = true;
@@ -908,6 +1000,23 @@
         };
       }
 
+      // Unpack MICRO ATM ORDER REPORT records
+      const mRecs = json.microAtm || [];
+      microAtmRaw = new Array(mRecs.length);
+      for (let i = 0; i < mRecs.length; i++) {
+        const mr = mRecs[i];
+        microAtmRaw[i] = {
+          district: fromDict(mr[0]).toUpperCase(),
+          block: fromDict(mr[1]).toUpperCase(),
+          gp: String(mr[2] || '').trim(),
+          gpCode: String(mr[3] || '').trim(),
+          cscId: String(mr[4] || '').trim(),
+          vleName: String(mr[5] || '').trim(),
+          orderStatus: fromDict(mr[6]).toUpperCase(), // Column J
+          remarks: String(mr[7] || '').trim()
+        };
+      }
+
       if (isFirstLoad) {
         populateDropdowns();
         isFirstLoad = false;
@@ -923,7 +1032,6 @@
       }
     }
 
-    // Global Quick VLE / GP Scorecard Search
     function handleGlobalQuickSearch(e) {
       const q = document.getElementById('globalQuickSearch').value.trim().toLowerCase();
       const dd = document.getElementById('quickSearchDropdown');
@@ -1038,7 +1146,11 @@
     }
 
     function populateDropdowns() {
-      const districts = [...new Set(rawData.map(r => r.district).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+      const districts = [...new Set([
+        ...rawData.map(r => r.district).filter(Boolean),
+        ...microAtmRaw.map(r => r.district).filter(Boolean)
+      ])].sort((a, b) => a.localeCompare(b));
+
       const phases = [...new Set(rawData.map(r => r.phase).filter(p => p && p !== 'MALE' && p !== 'FEMALE'))].sort((a, b) => a.localeCompare(b));
       const mous = [...new Set(rawData.map(r => r.mouStatus).filter(Boolean))].sort();
 
@@ -1073,9 +1185,10 @@
       populateDropdowns();
 
       document.getElementById('filterDistrict').value = prevDist;
-      const blocks = [...new Set(
-        rawData.filter(r => prevDist === 'ALL' || r.district === prevDist).map(r => r.block).filter(Boolean)
-      )].sort((a, b) => a.localeCompare(b));
+      const blocks = [...new Set([
+        ...rawData.filter(r => prevDist === 'ALL' || r.district === prevDist).map(r => r.block).filter(Boolean),
+        ...microAtmRaw.filter(r => prevDist === 'ALL' || r.district === prevDist).map(r => r.block).filter(Boolean)
+      ])].sort((a, b) => a.localeCompare(b));
       fillSelect('filterBlock', blocks, 'All Blocks');
 
       document.getElementById('filterBlock').value = prevBlock;
@@ -1099,9 +1212,10 @@
 
     function onDistrictChange() {
       const dist = document.getElementById('filterDistrict').value;
-      const blocks = [...new Set(
-        rawData.filter(r => dist === 'ALL' || r.district === dist).map(r => r.block).filter(Boolean)
-      )].sort((a, b) => a.localeCompare(b));
+      const blocks = [...new Set([
+        ...rawData.filter(r => dist === 'ALL' || r.district === dist).map(r => r.block).filter(Boolean),
+        ...microAtmRaw.filter(r => dist === 'ALL' || r.district === dist).map(r => r.block).filter(Boolean)
+      ])].sort((a, b) => a.localeCompare(b));
       fillSelect('filterBlock', blocks, 'All Blocks');
       applyFilters();
     }
@@ -1148,8 +1262,15 @@
         return true;
       });
 
+      microAtmFiltered = microAtmRaw.filter(r => {
+        if (dist !== 'ALL' && r.district !== dist) return false;
+        if (block !== 'ALL' && r.block !== block) return false;
+        return true;
+      });
+      document.getElementById('matmTabCount').textContent = microAtmFiltered.length.toLocaleString('en-IN');
+
       updateKPIs(selectedMonth);
-      dirtyTabs = { overview: true, geo: true, sarpanch: true };
+      dirtyTabs = { overview: true, geo: true, sarpanch: true, matm: true };
       renderActiveTabContent();
     }
 
@@ -1165,6 +1286,9 @@
       } else if (activeTab === 'sarpanch' && dirtyTabs.sarpanch) {
         renderSarpanchTable();
         dirtyTabs.sarpanch = false;
+      } else if (activeTab === 'matm' && dirtyTabs.matm) {
+        renderMicroAtmTab();
+        dirtyTabs.matm = false;
       }
     }
 
@@ -1703,7 +1827,6 @@
           </tr>`;
       }).join('');
 
-      // Mobile Cards View
       document.getElementById('geoMobileCards').innerHTML = rows.map((item, idx) => {
         const safeName = item.name.replace(/'/g, "\\'");
         return `
@@ -1823,6 +1946,193 @@
 
       document.getElementById('sarpanchTableBody').innerHTML = htmlArr.join('');
       document.getElementById('sarpanchMobileCards').innerHTML = mobileArr.join('');
+    }
+
+    // ==========================================
+    // TAB 4: MICRO ATM ORDER REPORT FUNCTIONS
+    // ==========================================
+    function getMatmBadgeColor(status) {
+      const s = String(status || '').toUpperCase();
+      if (s.includes('DELIVERED') || s.includes('DEPLOYED') || s.includes('COMPLETED') || s.includes('ORDERED') || s.includes('AVAILABLE') || s.includes('YES') || s.includes('DONE') || s.includes('APPROVED')) {
+        return 'bg-emerald-100 text-emerald-800 border-emerald-200';
+      }
+      if (s.includes('PENDING') || s.includes('NOT') || s.includes('NO') || s.includes('REJECT') || s.includes('CANCEL')) {
+        return 'bg-rose-100 text-rose-800 border-rose-200';
+      }
+      return 'bg-amber-100 text-amber-900 border-amber-200';
+    }
+
+    function isMatmPositiveStatus(status) {
+      const s = String(status || '').toUpperCase();
+      return (
+        !s.includes('NOT') &&
+        !s.includes('PENDING') &&
+        (s.includes('ORDER') || s.includes('DELIVER') || s.includes('DEPLOY') || s.includes('COMPLET') || s.includes('AVAIL') || s === 'YES' || s.includes('DONE') || s.includes('DISPATCH'))
+      );
+    }
+
+    function isMatmPendingStatus(status) {
+      const s = String(status || '').toUpperCase();
+      return s.includes('PENDING') || s.includes('NOT') || s === 'NO';
+    }
+
+    function setMatmQuickStatusFilter(mode) {
+      const sel = document.getElementById('matmStatusFilter');
+      if ([...sel.options].some(o => o.value === '__' + mode)) {
+        sel.value = '__' + mode;
+        renderMicroAtmDetailList();
+      }
+    }
+
+    function renderMicroAtmTab() {
+      const total = microAtmFiltered.length;
+      const statusCounts = {};
+      let orderedCnt = 0;
+      let pendingCnt = 0;
+
+      for (let i = 0; i < total; i++) {
+        const st = microAtmFiltered[i].orderStatus || 'PENDING';
+        statusCounts[st] = (statusCounts[st] || 0) + 1;
+        if (isMatmPositiveStatus(st)) orderedCnt++;
+        else if (isMatmPendingStatus(st)) pendingCnt++;
+      }
+
+      const otherCnt = Math.max(0, total - orderedCnt - pendingCnt);
+      document.getElementById('matmKpiTotal').textContent = total.toLocaleString('en-IN');
+      document.getElementById('matmKpiOrdered').textContent = orderedCnt.toLocaleString('en-IN');
+      document.getElementById('matmKpiOrderedPct').textContent = total ? `${((orderedCnt / total) * 100).toFixed(1)}% of Total` : '0%';
+      document.getElementById('matmKpiPending').textContent = pendingCnt.toLocaleString('en-IN');
+      document.getElementById('matmKpiPendingPct').textContent = total ? `${((pendingCnt / total) * 100).toFixed(1)}% of Total` : '0%';
+      document.getElementById('matmKpiOther').textContent = otherCnt.toLocaleString('en-IN');
+
+      // Populate Status Dropdown & Pills from actual Column J values
+      const uniqueStatuses = Object.keys(statusCounts).sort((a, b) => statusCounts[b] - statusCounts[a]);
+      const sel = document.getElementById('matmStatusFilter');
+      const prevVal = sel.value;
+      sel.innerHTML = `
+        <option value="ALL">All Micro ATM Order Status (${total})</option>
+        <option value="__ORDERED">Group: All Ordered / Completed (${orderedCnt})</option>
+        <option value="__PENDING">Group: All Pending / Not Ordered (${pendingCnt})</option>
+      `;
+      uniqueStatuses.forEach(st => {
+        sel.innerHTML += `<option value="${st}">${st} (${statusCounts[st]})</option>`;
+      });
+      if ([...sel.options].some(o => o.value === prevVal)) sel.value = prevVal;
+
+      document.getElementById('matmStatusPills').innerHTML = uniqueStatuses.length
+        ? uniqueStatuses.map(st => `
+            <button onclick="document.getElementById('matmStatusFilter').value='${st.replace(/'/g, "\\'")}'; renderMicroAtmDetailList();"
+              class="border px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-2 hover:opacity-85 transition ${getMatmBadgeColor(st)}">
+              <span>${st}</span>
+              <span class="bg-white/80 text-slate-900 px-1.5 py-0.2 rounded font-extrabold">${statusCounts[st].toLocaleString('en-IN')}</span>
+            </button>`).join('')
+        : `<span class="text-xs text-slate-400">Sheet "MICRO ATM ORDER REPORT" me koi record nahi mila.</span>`;
+
+      // District / Block Wise Pivot Table for Column J
+      const selectedDist = document.getElementById('filterDistrict').value;
+      const isBlockMode = selectedDist !== 'ALL';
+      document.getElementById('matmSummaryTitle').textContent = isBlockMode
+        ? `Block-Wise Micro ATM Order Status Summary — ${selectedDist}`
+        : `District-Wise Micro ATM Order Status Summary — State`;
+
+      const areaMap = {};
+      for (let i = 0; i < total; i++) {
+        const r = microAtmFiltered[i];
+        const key = isBlockMode ? r.block : r.district;
+        if (!key) continue;
+        if (!areaMap[key]) {
+          areaMap[key] = { name: key, total: 0, byStatus: {} };
+        }
+        areaMap[key].total++;
+        const st = r.orderStatus || 'PENDING';
+        areaMap[key].byStatus[st] = (areaMap[key].byStatus[st] || 0) + 1;
+      }
+
+      const areaList = Object.values(areaMap).sort((a, b) => a.name.localeCompare(b.name));
+
+      document.getElementById('matmSummaryHead').innerHTML = `
+        <tr>
+          <th class="p-2.5">S.No</th>
+          <th class="p-2.5">${isBlockMode ? 'Block Name' : 'District Name'}</th>
+          <th class="p-2.5 text-right">Total Records</th>
+          ${uniqueStatuses.map(st => `<th class="p-2.5 text-right">${st}</th>`).join('')}
+        </tr>`;
+
+      const totalRowHtml = areaList.length ? `
+        <tr class="bg-slate-200 font-extrabold text-slate-950">
+          <td class="p-2.5">TOTAL</td>
+          <td class="p-2.5">${areaList.length} ${isBlockMode ? 'Blocks' : 'Districts'}</td>
+          <td class="p-2.5 text-right">${total.toLocaleString('en-IN')}</td>
+          ${uniqueStatuses.map(st => `<td class="p-2.5 text-right">${(statusCounts[st] || 0).toLocaleString('en-IN')}</td>`).join('')}
+        </tr>` : '';
+
+      document.getElementById('matmSummaryBody').innerHTML = totalRowHtml + areaList.map((a, idx) => `
+        <tr class="hover:bg-indigo-50/40">
+          <td class="p-2.5 text-slate-500 font-semibold">${idx + 1}</td>
+          <td class="p-2.5 font-bold text-slate-900">${a.name}</td>
+          <td class="p-2.5 text-right font-extrabold text-indigo-900">${a.total.toLocaleString('en-IN')}</td>
+          ${uniqueStatuses.map(st => `<td class="p-2.5 text-right font-semibold">${(a.byStatus[st] || 0).toLocaleString('en-IN')}</td>`).join('')}
+        </tr>`).join('') || `<tr><td colspan="${3 + uniqueStatuses.length}" class="p-4 text-center text-slate-400">No data available in "MICRO ATM ORDER REPORT".</td></tr>`;
+
+      renderMicroAtmDetailList();
+    }
+
+    function renderMicroAtmDetailList() {
+      const q = document.getElementById('matmSearchInput').value.trim().toLowerCase();
+      const stFilter = document.getElementById('matmStatusFilter').value;
+
+      const list = microAtmFiltered.filter(r => {
+        if (stFilter === '__ORDERED' && !isMatmPositiveStatus(r.orderStatus)) return false;
+        if (stFilter === '__PENDING' && !isMatmPendingStatus(r.orderStatus)) return false;
+        if (stFilter !== 'ALL' && !stFilter.startsWith('__') && r.orderStatus !== stFilter) return false;
+
+        if (q) {
+          const hay = `${r.district} ${r.block} ${r.gp} ${r.gpCode} ${r.cscId} ${r.vleName} ${r.orderStatus}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      document.getElementById('matmDetailCount').textContent = `Showing ${list.length.toLocaleString('en-IN')} records`;
+
+      document.getElementById('matmDetailBody').innerHTML = list.slice(0, 300).map((r, idx) => `
+        <tr class="hover:bg-slate-50">
+          <td class="p-2.5 text-slate-500 font-semibold">${idx + 1}</td>
+          <td class="p-2.5 font-bold text-slate-800">${r.district}</td>
+          <td class="p-2.5 text-slate-600">${r.block}</td>
+          <td class="p-2.5 font-semibold text-indigo-950">${r.gp} <span class="text-slate-400 font-normal">${r.gpCode ? '(' + r.gpCode + ')' : ''}</span></td>
+          <td class="p-2.5 font-mono text-slate-700">${r.cscId}</td>
+          <td class="p-2.5 font-semibold text-slate-800">${r.vleName}</td>
+          <td class="p-2.5">
+            <span class="inline-block border px-2 py-0.5 rounded text-[11px] font-bold ${getMatmBadgeColor(r.orderStatus)}">
+              ${r.orderStatus}
+            </span>
+          </td>
+          <td class="p-2.5 text-slate-500">${r.remarks || '-'}</td>
+        </tr>`).join('') || `<tr><td colspan="8" class="p-4 text-center text-slate-400">Koi matching Micro ATM order record nahi mila.</td></tr>`;
+    }
+
+    function exportMicroAtmExcel() {
+      if (!microAtmFiltered.length) {
+        alert("Export karne ke liye MICRO ATM ORDER REPORT me koi data nahi hai.");
+        return;
+      }
+      const rows = microAtmFiltered.map((r, idx) => ({
+        'S.No': idx + 1,
+        'District': r.district,
+        'Block': r.block,
+        'Gram Panchayat': r.gp,
+        'GP Code': r.gpCode,
+        'CSC ID': r.cscId,
+        'VLE Name': r.vleName,
+        'Micro ATM Order Status (Col J)': r.orderStatus,
+        'Remarks / Details': r.remarks
+      }));
+      const ws = XLSX.utils.json_to_sheet(rows);
+      ws['!cols'] = [{ wch: 7 }, { wch: 22 }, { wch: 20 }, { wch: 24 }, { wch: 12 }, { wch: 16 }, { wch: 25 }, { wch: 26 }, { wch: 24 }];
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Micro_ATM_Order_Report');
+      XLSX.writeFile(wb, `Micro_ATM_Order_Report_${new Date().toISOString().slice(0, 10)}.xlsx`);
     }
 
     function openNoticeByIdx(idx) { if (sarpanchCurrentList[idx]) openNotice(sarpanchCurrentList[idx]); }
@@ -1992,13 +2302,15 @@
 
     function switchTab(tab) {
       activeTab = tab;
-      ['overview', 'geo', 'sarpanch'].forEach(t => {
+      ['overview', 'geo', 'sarpanch', 'matm'].forEach(t => {
         document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tab);
         const btn = document.getElementById(`tab-${t}`);
         btn.className = t === tab
           ? 'tab-btn px-4 py-2 text-sm font-semibold rounded-t-lg bg-slate-50 text-indigo-900 flex items-center gap-1.5 whitespace-nowrap'
           : 'tab-btn px-4 py-2 text-sm font-semibold rounded-t-lg text-blue-100 hover:bg-white/10 flex items-center gap-1.5 whitespace-nowrap';
       });
+      // Hide main ADSK transaction KPI strip on Micro ATM tab so Micro ATM KPIs stay prominent
+      document.getElementById('mainKpiRow').classList.toggle('hidden', tab === 'matm');
       renderActiveTabContent();
     }
 
